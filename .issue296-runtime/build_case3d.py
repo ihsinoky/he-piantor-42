@@ -56,6 +56,46 @@ CAV = dict(x=28.25, yn=-62.37, ys=-2.37)          # cavity inner faces
 FLR = -0.65                                       # levelled floor top
 PB = dict(x=26.25, yn=-62.37, ys=-4.37, top=0.15)  # power board
 
+# ================================================================ ZONE PARAMS
+# ZONE REMODEL round (PO plan B, 2026-11-23): the centre-bay +
+# hinge zone is ONE designed construction. This block is the
+# single source of truth for every zone boundary — the field
+# wire, the wall split, the bosses/webs, the stop post and the
+# shelf notches are all computed from it; no hand-typed boundary
+# literals in the zone. Zone: |X| <= ZW_X, Y from the cavity
+# face (WALL_IN_Y) to the pad rabbet circle (PAD_RABBET_R about
+# PAD_C0) — boundaries on already-designed edges.
+ZW_X = 22.4                     # zone half-width (Zone A/B split line)
+WALL_IN_Y = CAV["ys"]           # -2.37  bay wall inner (cavity) face
+WALL_OUT_Y = BAY["ys"]          # -0.37  wall outer face = field north edge
+LID_EDGE_Y = -0.57              # shelf south edge line (0.20 south of wall face)
+AX_Y, AX_Z = LID_EDGE_Y, 19.30  # hinge axis (Y, Z); top of wrap = 22.00
+WRAP_R = 2.70                   # boss / knuckle wrap radius
+RUN_CLR = 0.40                  # hinge running clearance (wrap -> notch keep-out 3.10)
+BOSS_SPANS = [(0.5, 4.0), (8.9, 10.9)]     # per side, |X|
+KNUCKLE_SPANS = [(4.3, 8.6)]               # per side, |X|
+AXIAL_CLR = 0.30                # boss <-> knuckle axial gap (the spans' differences)
+HINGE_END = 11.2                # boss2 outer end (10.9) + end clearance (0.30)
+WALL_SPLIT_L = -HINGE_END       # infill / tray-left south-wall split (bosses all on infill)
+FIELD_Z0, FIELD_Z1 = 8.90, 10.90           # field slab
+PAD_C0 = (0.0, 48.0)                       # trackpad centre
+PAD_RABBET_R = 28.0             # rabbet outer circle = zone south boundary
+STOP_HALF = 0.45                           # stop post half width (centre gap fit)
+STOP_Y0, STOP_Y1, STOP_TOP = 1.88, 3.38, 19.10   # 95 deg contact (verify_hinge)
+
+# Interval-cover audit (design discipline Q3-2): per side, the
+# pin-head space + boss + knuckle + clearance intervals must
+# tile [0, HINGE_END] exactly — no orphan ranges.
+def _cover_check():
+    spans = sorted(BOSS_SPANS + KNUCKLE_SPANS)
+    assert abs(spans[0][0] - 0.5) < 1e-9     # pin-head space [0, 0.5)
+    cur = spans[0][1]
+    for (a, b) in spans[1:]:
+        assert abs(a - cur - AXIAL_CLR) < 1e-9, (a, cur)
+        cur = b
+    assert abs(cur + AXIAL_CLR - HINGE_END) < 1e-9, cur
+_cover_check()
+
 # ================================================================ TRAYS
 def build_tray(side):
     """side: +1 right, -1 left. Returns the modified tray solid."""
@@ -97,7 +137,10 @@ def build_tray(side):
         # (board bottom 4.70 - 0.25); the plate cap 9.15 is looser.
         for (sx_lo, sx_hi, stop) in [(-30.25, -10.90, 4.45), (-10.90, 10.90, 15.15),
                                      (10.90, 30.25, 4.45)]:
-            q0, q1 = max(sx_lo, bx0), min(sx_hi, bx1)
+            # ZONE REMODEL: the left tray's south wall stops at
+            # WALL_SPLIT_L — the hinge span's wall (and all four
+            # hinge bosses on it) is hosted by centre-infill.
+            q0, q1 = max(sx_lo, bx0), min(sx_hi, bx1 if sgn > 0 else WALL_SPLIT_L)
             if q1 > q0:
                 t = fuse(t, box(q0, q1, CAV["ys"], BAY["ys"], FLR, stop))
         # --- 209 fins at spring sites (sliced at part boundary) ---
@@ -166,8 +209,12 @@ def build_infill():
     # north wall: capped 7.80 over the middle-cell span (see build_tray)
     parts.append(box(xa, 7.50, BAY["yn"], CAV["yn"], -2.65, 7.80))
     parts.append(box(7.50, xb, BAY["yn"], CAV["yn"], -2.65, 15.15))
-    # south wall: 15.15 to |X| 10.90, then the Wing-crossing sill 4.45
-    parts.append(box(xa, 10.90, CAV["ys"], BAY["ys"], FLR, 15.15))
+    # south wall: ZONE REMODEL — starts at WALL_SPLIT_L (west of
+    # xa) so the whole hinge span's wall is infill-hosted; the
+    # segment tops are unchanged (4.45 sill west of -10.90,
+    # 15.15 to |X| 10.90, 4.45 east).
+    parts.append(box(WALL_SPLIT_L, -10.90, CAV["ys"], BAY["ys"], FLR, 4.45))
+    parts.append(box(-10.90, 10.90, CAV["ys"], BAY["ys"], FLR, 15.15))
     parts.append(box(10.90, xb, CAV["ys"], BAY["ys"], FLR, 4.45))
     # north fin (BT2-, centre (0,-60.37), face at -60.37 extends north 1.65),
     # sliced to this part: X -6..8 (rest belongs to tray-left build below)
@@ -417,10 +464,29 @@ def sheet_from(src):
         sh = as_solid(sh.cut(prof_cut))
     return sh
 
-zone_a = as_solid(shell_pre.intersect(box(-22.4, 22.4, -0.37, 40.0, 0.0, 23.0)))
-sheet_a = sheet_from(zone_a)
-if sheet_a is not None:
-    shell = fuse(shell, sheet_a)
+# ZONE REMODEL (B): Zone A's sheet is REPLACED by a designed
+# field — one closed 2D wire (north = the wall face line
+# WALL_OUT_Y; sides X = +/-ZW_X; south = the pad rabbet outer
+# circle, an already-designed edge), the DLED hole subtracted,
+# extruded once over FIELD_Z0..FIELD_Z1. No inherited g17
+# footprint, no sweep_down. The old sheet, limited to the
+# pre-cut shell footprint, left real holes beside the spine —
+# D1/D2 in verify_surface's reproduction run: X +/-(4..8),
+# Y 2.75..9.50 and X +/-(10.5..12.25), Y 14..16.75, open
+# straight to the cavity floor, missed by every earlier suite.
+def zone_field():
+    import math as _m
+    pts = [(-ZW_X, WALL_OUT_Y)]
+    arc = []
+    for xi in range(int(-ZW_X * 10), int(ZW_X * 10) + 1, 5):
+        x = xi / 10.0
+        arc.append((x, PAD_C0[1] - _m.sqrt(PAD_RABBET_R ** 2 - x ** 2)))
+    pts += arc + [(ZW_X, WALL_OUT_Y)]
+    f = prism2d(pts, FIELD_Z0, FIELD_Z1)
+    f = cut(f, cyl(-4.0, 13.00, 1.05, 0.0, 23.0))   # DLED hole (designed)
+    return f
+
+shell = fuse(shell, zone_field())
 for sgn in (+1, -1):
     zb = box(22.4, 30.25, -0.37, 30.0, 0.0, 23.0) if sgn > 0 else \
         box(-30.25, -22.4, -0.37, 30.0, 0.0, 23.0)
@@ -822,8 +888,9 @@ shelf = report("north-shelf", fuse(cover, strip_l, strip_r))
 # positioning is by the north sandwich + underside, not the pin.
 # Knuckle wall (5.4-2.1)/2 = 1.65. Boss posts stand on the wall
 # (top 15.15), embedded from Z 4.0; the shelf is notched at the
-# boss spans (boss1 notch from X 0.0 so the pin heads sit in it).
-AX_Y, AX_Z, AX_R = -0.57, 19.30, 2.70
+# boss spans by the swept clearance envelope (below).
+# AX_Y / AX_Z come from the ZONE PARAMS block (single source).
+AX_R = WRAP_R
 
 
 def xcyl(x0, x1, r, cy=AX_Y, cz=AX_Z):
@@ -833,41 +900,76 @@ def xcyl(x0, x1, r, cy=AX_Y, cz=AX_Z):
                              x_dir=(0, 1, 0), z_dir=(1, 0, 0)))
 
 
+def rot_ax(s, deg):
+    """Rotate about the hinge axis by +deg (right-hand about
+    +X). A FIXED solid seen from the OPENING shelf's frame is
+    rotated by +theta when the shelf opens by theta (the shelf
+    itself rotates by -theta; verify_hinge.rot uses -deg)."""
+    return s.moved(bd.Location((0, AX_Y, AX_Z))
+                   * bd.Location((0, 0, 0), (deg, 0, 0))
+                   * bd.Location((0, -AX_Y, -AX_Z)))
+
+
+def swept_env(s):
+    """Swept clearance envelope of one expanded boss
+    primitive: rotated 0..95 deg about the axis in 2 deg
+    steps (chord error at the web's far corner, r 8.8, is
+    ~0.001 << RUN_CLR)."""
+    r = s
+    for d in list(range(2, 96, 2)) + [95]:
+        r = fuse(r, rot_ax(s, float(d)))
+    return r
+
+
+ENV_PIECES = []   # shelf-notch cut solids (expanded, swept)
+
+
 def boss(part, xa, xb, hole_xa, hole_xb):
-    """One hinge boss: post on the bay wall + pin wrap + hole."""
-    part = fuse(part, box(xa, xb, -2.37, -0.37, 4.0, AX_Z),
-                xcyl(xa, xb, AX_R))
+    """One hinge boss (ZONE REMODEL design): post on the bay
+    wall + pin wrap + SOUTH WEB — a fin in the boss's X span
+    from the wall face to the wrap's south tangent line,
+    rising from the field (FIELD_Z1) to the axis, so the
+    under-wrap region is designed boss geometry standing on
+    the field, not a pocket between patches. All four bosses
+    are hosted by centre-infill (wall split at WALL_SPLIT_L).
+    Each boss also appends its clearance envelope (primitives
+    expanded by RUN_CLR in Y/Z, swept 0..95 deg) to
+    ENV_PIECES for the shelf notch cut."""
+    post = box(xa, xb, WALL_IN_Y, WALL_OUT_Y, 4.0, AX_Z)
+    web = box(xa, xb, WALL_OUT_Y, AX_Y + WRAP_R, FIELD_Z1, AX_Z)
+    part = fuse(part, post, xcyl(xa, xb, AX_R), web)
+    ENV_PIECES.append(xcyl(xa, xb, WRAP_R + RUN_CLR))
+    ENV_PIECES.append(swept_env(box(
+        xa, xb, WALL_IN_Y - RUN_CLR, WALL_OUT_Y + RUN_CLR,
+        4.0 - RUN_CLR, AX_Z + RUN_CLR)))
+    ENV_PIECES.append(swept_env(box(
+        xa, xb, WALL_OUT_Y - RUN_CLR, AX_Y + WRAP_R + RUN_CLR,
+        FIELD_Z1 - RUN_CLR, AX_Z + RUN_CLR)))
     return cut(part, xcyl(hole_xa, hole_xb, 1.05))
 
 
-# boss1 both sides + boss2 right on the infill (its wall span);
-# boss2 left on tray-left (the infill ends at X -6). The boss2
+# All four bosses on the infill (ZONE REMODEL: the wall split
+# moved to WALL_SPLIT_L, so tray-left hosts none). The boss2
 # holes are blind, floor at |X| 10.85 (pin tips at 10.80).
-infill = boss(infill, 0.5, 4.0, 0.2, 4.3)
-infill = boss(infill, -4.0, -0.5, -4.3, -0.2)
-infill = boss(infill, 8.9, 10.9, 8.6, 10.85)
-tray_l = boss(tray_l, -10.9, -8.9, -10.85, -8.6)
+for (_xa, _xb, _ha, _hb) in [(0.5, 4.0, 0.2, 4.3), (-4.0, -0.5, -4.3, -0.2),
+                             (8.9, 10.9, 8.6, 10.85), (-10.9, -8.9, -10.85, -8.6)]:
+    infill = boss(infill, _xa, _xb, _ha, _hb)
+# Pin HEAD envelopes (coaxial -> static): the lid would
+# otherwise strike the head flanges at the centre span. The
+# shafts are NOT enveloped — they run inside the bosses' and
+# knuckle's own holes (the knuckle's slotted hole is a
+# designed feature, not notch material).
+for (_xa, _xb) in [(0.1, 0.5), (-0.5, -0.1)]:
+    ENV_PIECES.append(xcyl(_xa, _xb, 1.7 + RUN_CLR))
 infill = report("infill+hinge", infill)
-tray_l = report("tray-left+hinge", tray_l)
 
-# HINGE CLOSURE (PO 2026-11-22, hingefill-plan.md, revised
-# after the first build's filler x shelf = 16.010 at the
-# knuckle spans — the lid is present over the wall band there,
-# so no curtain is needed or possible at knuckle spans).
-# Piece 1: curtain at the NOTCH spans only (per side the shelf
-# is cut away at X (0.0..4.3) and (8.6..11.2); capped at the
-# 15.15 wall span 10.90): the wall top is raised to the axis
-# cylinder r 3.10 (0.40 running clearance to the wraps) where
-# no boss post stands — the centre gap and the 0.30 X-gaps.
-# Hosted like the wall itself (infill slices X >= -6,
-# tray-left slices X < -6); merges into the boss posts.
-for (_xa, _xb) in ((-4.3, 4.3), (8.6, 10.90)):
-    infill = fuse(infill, cut(box(_xa, _xb, -2.37, -0.37, 15.15, 17.60),
-                              xcyl(_xa, _xb, 3.10)))
-tray_l = fuse(tray_l, cut(box(-10.90, -8.6, -2.37, -0.37, 15.15, 17.60),
-                          xcyl(-10.90, -8.6, 3.10)))
-infill = report("infill+hingefill", infill)
-tray_l = report("tray-left+hingefill", tray_l)
+# ZONE REMODEL: the hinge-fill CURTAIN is DELETED. Its job —
+# closing the wall-top gap at the spans with no boss post —
+# is subsumed by the designed construction: the bosses' south
+# webs close the under-wrap region at boss spans, and at the
+# centre / axial-gap spans the sight line now meets the wall
+# top (15.15) and the lid edge over it, both designed faces
+# (verify_surface's hinge profile is the audit).
 
 # Opening stop: a post on the shell-central at X -0.45..+0.45 —
 # the gap between the two boss1 wraps (a wider post at
@@ -876,48 +978,42 @@ tray_l = report("tray-left+hingefill", tray_l)
 # here, so its centre tongue is irrelevant). The standing
 # shelf's lid top edge lands on its top (Z 19.10); the contact
 # angle is sweep-verified (target ~95 deg).
-shell = fuse(shell, box(-0.45, 0.45, 1.88, 3.38, 10.0, 19.10))
+shell = fuse(shell, box(-STOP_HALF, STOP_HALF, STOP_Y0, STOP_Y1, 10.0, STOP_TOP))
 shell = report("shell-central+stop", shell)
 
-# HINGE CLOSURE piece 2 (hingefill-plan.md): the shell sheet
-# does not reach the bay wall face over two wide bands
-# (X -10.5..-2.5 and +1.0..+10.5, Y -0.37..~2; presence grid
-# measured) — the dark gaps south of the hinge, showing the
-# Main cavity. Apron in the sheet's own band (Z 8.90..10.90)
-# from the wall face to the continuous skin (Y 2.30), hinge
-# span with margin. Fused here, BEFORE the tray/infill trim
-# below, so the project's own conform cut shapes it. It also
-# widens the stop post's base (top/contact unchanged).
-shell = fuse(shell, box(-11.0, 11.0, -0.37, 2.30, 8.90, 10.90))
-shell = report("shell-central+apron", shell)
+# ZONE REMODEL: the hinge-fill APRON and FLANK patches are
+# DELETED. Their ground is covered by the designed zone field
+# (zone_field(), one wire extruded over FIELD_Z0..FIELD_Z1),
+# which reaches the wall face and the rabbet circle by
+# construction — no footprint-limited sheet, no patches.
 
-# HINGE CLOSURE piece 3 (found on the closure round's render
-# check): the spine-swept sheet leaves two triangular pockets
-# open beside the spine, X +/-(9..17), Y 3..13 (assembly top
-# coverage grid measured) — straight down to the Main cavity,
-# the dark triangles flanking the hinge in the PO's render.
-# Same remedy: sheet-band patches (Z 8.90..10.90) from the
-# apron/spine out to the tray coverage and south to the
-# band/pad-field coverage; the tray/infill trim below conforms
-# the outer and south edges.
-shell = fuse(shell, box(-18.0, -8.0, 2.0, 14.0, 8.90, 10.90),
-             box(8.0, 18.0, 2.0, 14.0, 8.90, 10.90))
-shell = report("shell-central+flanks", shell)
-
-# Shelf knuckles + pin slots + boss notches.
+# Shelf knuckles + pin slots (spans from the ZONE PARAMS
+# interval cover).
 for sgn in (+1, -1):
     def X(a, b, s=sgn):
         return (a, b) if s > 0 else (-b, -a)
-    xa, xb = X(4.3, 8.6)
-    shelf = fuse(shelf, xcyl(xa, xb, AX_R))
-    shelf = cut(shelf, xcyl(xa, xb, 1.05, cy=AX_Y - 0.15),
-                xcyl(xa, xb, 1.05, cy=AX_Y + 0.15),
-                box(xa, xb, AX_Y - 0.15, AX_Y + 0.15,
-                    AX_Z - 1.05, AX_Z + 1.05))
-    for (a, b) in ((0.0, 4.3), (8.6, 11.2)):
-        xa, xb = X(a, b)
-        shelf = cut(shelf, box(xa, xb, -3.5, 2.4, 15.0, 22.3),
-                    box(xa, xb, -2.67, -0.17, 10.9, 15.6))
+    for (ka, kb) in KNUCKLE_SPANS:
+        xa, xb = X(ka, kb)
+        shelf = fuse(shelf, xcyl(xa, xb, AX_R))
+        shelf = cut(shelf, xcyl(xa, xb, 1.05, cy=AX_Y - 0.15),
+                    xcyl(xa, xb, 1.05, cy=AX_Y + 0.15),
+                    box(xa, xb, AX_Y - 0.15, AX_Y + 0.15,
+                        AX_Z - 1.05, AX_Z + 1.05))
+# ZONE REMODEL: the boss notches are cut by the SWEPT
+# CLEARANCE ENVELOPE of the bosses + pin heads (ENV_PIECES,
+# collected in boss()): each boss primitive expanded by
+# RUN_CLR in Y/Z and swept 0..95 deg about the axis — the
+# notch is exactly the space the fixed parts pass through,
+# no more (the old rectangular box notches, 5.9 x 7.3 at the
+# boss spans, left the open corner voids the PO circled).
+# The envelope is clipped to the hinge neighbourhood (the
+# only shelf material it can ever meet).
+_env = None
+for _p in ENV_PIECES:
+    _env = _p if _env is None else fuse(_env, _p)
+_env = as_solid(_env.intersect(box(-12.5, 12.5, -8.0, 8.0, 8.0, 23.5)))
+shelf = cut(shelf, _env)
+shelf = report("north-shelf+notches", shelf)
 # E/W skirt fin north-end trim (arc-sweep finding): the fins
 # (X +-(28.25..30.25), Z 11.15..15.35) hang with their north
 # faces coplanar with the bay north wall's inner face
