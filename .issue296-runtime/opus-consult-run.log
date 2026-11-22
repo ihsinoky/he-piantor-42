@@ -1,0 +1,71 @@
+ $ Shell Read brief 331 lines…
+   cat .issue296-runtime/opus-consult-brief.md; ls -la .issue296-runtime
+
+Reading the design log, script, and photos.
+
+ ● Read .issue296-runtime/po-annotated-2.jpg 1 line read
+
+   [Image: Image file at path
+   /home/hatch/workspace/projects/he-piantor-case296b/.issue296-runtime/po-annotated-2.jpg
+   [image/jpeg] 1170x1430]
+
+ $ Shell Outline of design log 81 lines…
+   cd .issue296-runtime; grep -n '^#' case-3d.md | head -120; wc -l case-3d.md build_case3d.py
+
+ ● Read .issue296-runtime/po-annotated-1.jpg 1 line read
+
+   [Image: Image file at path
+   /home/hatch/workspace/projects/he-piantor-case296b/.issue296-runtime/po-annotated-1.jpg
+   [image/jpeg] 924x2000]
+
+ MD Read .issue296-runtime/case-3d.md L683:1000 (317 lines read)
+
+ MD Read .issue296-runtime/case-3d.md L1084:1588 (411 lines read)
+
+ MD Read .issue296-runtime/case-3d.md L1492:1588 (97 lines read)
+
+ MD Read .issue296-runtime/hingefill-plan.md 124 lines read
+
+ $ Shell Skim script structure 225 lines…
+   cd .issue296-runtime; grep -n '^def \|^[A-Z_]\+ *=\|fuse\|\.cut(\| - \| + ' build_case3d.py |
+   head -300
+
+ PY Read .issue296-runtime/build_case3d.py L190:445 (256 lines read)
+
+ PY Read .issue296-runtime/build_case3d.py L780:940 (161 lines read)
+
+I've read the brief, design log, script and both photos. Writing the answer now.
+
+ MD Create .issue296-runtime/opus-consult-answer.md +289
+
+ $ Shell Print summary 9 lines…
+   echo "Consultation written: .issue296-runtime/opus-consult-answer.md
+   Q1: Approach problem, not execution. Main causes: (1) the centre field is never designed — it
+   comes out of the g17 footprint via sweep_down/prof_cut/conform trims; (2) the hinge was made by
+   cutting oversized boxes out of the lid, and a box minus the round wrap leaves corner voids (very
+   likely the triangles, not measured); (3) no single source for the bay boundary; (4) part
+   ownership decided by boolean order; (5) the checks test for through-gaps, not for a flush visible
+   surface.
+   Q2/Q4: Recommend (B) — rebuild |X|<=22.4, Y -2.37..~20 as one designed 2D field plus a hinge
+   designed as a closed joint. Before starting, add a visible-surface gate with a registry of
+   intentional seams. Reject (A): likely another round. Defer (C): too costly for verified areas."
+
+I've written the consultation to `.issue296-runtime/opus-consult-answer.md` and printed the summary. I didn't rebuild or probe the model.
+
+**Diagnosis:** Yes, the repeat holes come from how the model is built, not from how each round was carried out. Five causes:
+- **Centre field never designed:** the flat 10.90 field is left over from the old shell's shape after successive cuts, so its edges were never chosen.
+- **Hinge cut into the lid:** the hinge was added by cutting rectangular notches into a lid built to be removable. A rectangle around a round barrel always leaves corner voids. These are very likely the triangles in photo 2.
+- **No single bay edge:** the bay/hinge edge is about nine separately typed numbers.
+- **Ownership by build order:** which part owns each area falls out of the order of the cuts and fusions.
+- **Wrong checks:** they test for through-gaps, not for a flush visible surface, which is the owner's standard.
+
+**Recommendation: (B).** Rebuild the centre bay and hinge area (|X| ≤ 22.4, Y −2.37 to about 20) as one flat designed region. Redesign the hinge so its only gaps are the intended running clearance. Before starting, add a check that fails on any visible recess not on a list of intentional seams.
+
+Reject (A): another round is likely to follow. Defer (C): it would reopen verified areas that have no defects.
+
+
+
+Changes    +289 -0
+AI Credits 79.43 (2m 14s)
+Tokens     ↑ 519.1k (425.1k cached, 94.1k written) • ↓ 11.9k (3.7k reasoning)
+Resume     copilot --resume=29e5ac7d-13ad-4fdc-9c08-b5a62d1d9f5b
