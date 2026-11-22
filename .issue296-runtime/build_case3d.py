@@ -850,6 +850,26 @@ tray_l = boss(tray_l, -10.9, -8.9, -10.85, -8.6)
 infill = report("infill+hinge", infill)
 tray_l = report("tray-left+hinge", tray_l)
 
+# HINGE CLOSURE (PO 2026-11-22, hingefill-plan.md): under each
+# knuckle the wall top (15.15) leaves a 1.45-tall slot up to the
+# wrap bottom (16.60), open through the wall line at the knuckle
+# spans, the centre gap and the 0.30 X-gaps — the dark opening
+# under the barrels in the PO's render. Raise the wall top over
+# the whole hinge span |X| <= 10.90 (the 15.15 wall span) to a
+# curtain whose top is the axis cylinder r 3.10: a uniform 0.40
+# running clearance under/behind every wrap (wrap r 2.70), the
+# only residual see-through at the wall line. Hosted like the
+# wall itself: centre-infill slice X -6..10.90, tray-left slice
+# X -10.90..-6. Every filler point is at radius <= 4.52 from A;
+# the nearest rotating shelf material off-axis (the notch back
+# wall corner) sweeps at radius 4.92 — the arc sweep verifies.
+infill = fuse(infill, cut(box(-6.0, 10.90, -2.37, -0.37, 15.15, 17.60),
+                          xcyl(-6.0, 10.90, 3.10)))
+tray_l = fuse(tray_l, cut(box(-10.90, -6.0, -2.37, -0.37, 15.15, 17.60),
+                          xcyl(-10.90, -6.0, 3.10)))
+infill = report("infill+hingefill", infill)
+tray_l = report("tray-left+hingefill", tray_l)
+
 # Opening stop: a post on the shell-central at X -0.45..+0.45 —
 # the gap between the two boss1 wraps (a wider post at
 # X -2.6..-0.8 measured 0.255 mm3 into the west wrap). It stands
