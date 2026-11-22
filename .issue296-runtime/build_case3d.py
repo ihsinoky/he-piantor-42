@@ -891,6 +891,19 @@ shell = report("shell-central+stop", shell)
 shell = fuse(shell, box(-11.0, 11.0, -0.37, 2.30, 8.90, 10.90))
 shell = report("shell-central+apron", shell)
 
+# HINGE CLOSURE piece 3 (found on the closure round's render
+# check): the spine-swept sheet leaves two triangular pockets
+# open beside the spine, X +/-(9..17), Y 3..13 (assembly top
+# coverage grid measured) — straight down to the Main cavity,
+# the dark triangles flanking the hinge in the PO's render.
+# Same remedy: sheet-band patches (Z 8.90..10.90) from the
+# apron/spine out to the tray coverage and south to the
+# band/pad-field coverage; the tray/infill trim below conforms
+# the outer and south edges.
+shell = fuse(shell, box(-18.0, -8.0, 2.0, 14.0, 8.90, 10.90),
+             box(8.0, 18.0, 2.0, 14.0, 8.90, 10.90))
+shell = report("shell-central+flanks", shell)
+
 # Shelf knuckles + pin slots + boss notches.
 for sgn in (+1, -1):
     def X(a, b, s=sgn):

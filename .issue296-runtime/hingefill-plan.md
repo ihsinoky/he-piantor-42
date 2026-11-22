@@ -87,6 +87,18 @@ Two pieces, neither touches the shelf:
   running clearance under the wraps, plus the blind notch
   pocket above the curtain (back = the lid cut face).
   The centre stop post (top 19.10) is unchanged.
+
+3. **Flank patches** — added after the revised build's render
+   check: the PO-angle render still showed two dark triangles
+   flanking the spine. Measured (assembly top-coverage grid
+   at Z 10.5): the spine-swept sheet leaves two triangular
+   pockets open at X ±(9..17), Y 3..13, straight down to the
+   Main cavity — the same dark-opening complex in the PO's
+   photo. Closed with sheet-band patches (X ±(8..18),
+   Y 2.0..14.0, Z 8.90..10.90) fused into shell-central at the
+   same place as the apron; the build's tray/infill trim
+   conforms their outer/south edges. Below them is the Main
+   top (5.90) — 3.00 clear under the patches.
 - Pins (r1.05 at A) sit inside the r3.10 keep-out — insertion
   path untouched. Cells (top 14.65) stay below the curtain
   bottom (15.15). Latch receiver (X +12, north rib) is outside
