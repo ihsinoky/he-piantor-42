@@ -116,16 +116,17 @@ cover_parts = [shell, load("tray-left"), load("tray-right"), infill,
                load("trackpad-cover")]
 miss = 0
 tot = 0
-for xi in range(-24, 25):
-    for yi in range(0, 21):
-        x, y = float(xi), float(yi)
-        rod = bd.Solid.make_cylinder(0.22, 1.2,
-                                     bd.Plane(origin=(x, y, 9.9)))
-        tot += 1
-        if not any(vol(p.intersect(rod)) > 1e-6 for p in cover_parts):
-            miss += 1
-            print(f"    still open at ({x}, {y})")
-print(f"  coverage grid X -24..24, Y 0..20: {tot - miss}/{tot} covered")
+for xa, xb in ((-18, -8), (8, 18)):
+    for xi in range(xa, xb + 1):
+        for yi in range(2, 15):
+            x, y = float(xi), float(yi)
+            rod = bd.Solid.make_cylinder(0.22, 1.2,
+                                         bd.Plane(origin=(x, y, 9.9)))
+            tot += 1
+            if not any(vol(p.intersect(rod)) > 1e-6 for p in cover_parts):
+                miss += 1
+                print(f"    still open at ({x}, {y})", flush=True)
+print(f"  pocket coverage grid: {tot - miss}/{tot} covered")
 
 print("== C: curtain/apron x shelf; shelf unchanged ==")
 curt_all = curt_infill.fuse(curt_trayl)

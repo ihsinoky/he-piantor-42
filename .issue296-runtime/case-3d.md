@@ -1488,3 +1488,101 @@ Y=44 through the Wing<->case seam `files/case296-wingsection.png`
 tongue under the plate edge, Wing board below); top view
 refreshed `files/case296-3d-top.png`. Scripts:
 make_section_wing.py + render_winglap.py.
+
+## Hinge closure round (PO 2026-11-22, annotated render)
+
+PO annotated the wing-lap perspective render: RED = the dark
+opening at the north shelf hinge — close it; PURPLE = two
+holes flanking the trackpad — what are they for?
+Plan: hingefill-plan.md (with its correction addendum — the
+first build's full-span curtain hit the shelf lid at the
+knuckle spans, filler x shelf = 16.010 mm3, caught by
+verify_hingefill; the lid is present over the wall band at
+knuckle spans, so there was never a slot there).
+
+### Purple holes — identified, no change
+
+The two holes are the shell openings over the wireless Main's
+mounting holes H2/H3: plan (asm) (+/-31.89, +64.40), straight
+Ø5.1 through the shell slab (section + rod probes on the built
+shell). Directly below each, on the tray, is the Ø8 Main boss
+(top Z 4.70 = Main underside) placed at exactly these
+positions in Stage 3D; the D-063 Main carries MountingHole_2.2
+H2/H3 at the identical positions. The holes are the screw /
+driver access from above to the H2/H3 fixings — the shell
+field (Z 8.90..10.90) lies over the Main (top 5.90), so
+without them the two M2 screws cannot be driven or removed.
+They predate Issue #296 (present unchanged in the g17
+shell-central). They read as black holes in renders only
+because no screws are modelled. H1 (0, 9.27) has no shell
+opening. Disposition: functional, stay open.
+
+### Red opening — measured complex, three closure pieces
+
+The dark complex south of the hinge barrels was three things:
+(a) shelf notch pockets — where the shelf is cut away for the
+hinge bosses (per side X (0.0..4.3) and (8.6..11.2)), the bay
+wall top (15.15) is exposed wherever no boss post stands
+(centre gap -0.5..0.5, 0.30 gaps at 4.0..4.3 / 8.6..8.9);
+(b) shell skin gaps — the sheet did not reach the wall face
+over X -10.5..-2.5 and +1.0..+10.5, Y -0.37..~2 (presence
+grid), showing the Main cavity (the black triangles);
+(c) flank pockets — the spine-swept sheet leaves triangular
+pockets open beside the spine, X +/-(9..17), Y 3..13
+(assembly top-coverage grid), straight down to the Main.
+The under-wrap recess (Y -0.57..2.13, below the wraps) is a
+blind shadow pocket once (a)-(c) are closed.
+
+Closures (the shelf itself is NOT modified — volume and bbox
+identical to the pre-round BREP):
+1. **Notch-span curtain** (infill / tray-left, the wall's own
+   hosts): wall-top filler at X -10.90..-8.6, -4.3..4.3,
+   8.6..10.90, box(Y -2.37..-0.37, Z 15.15..17.60) cut by the
+   axis cylinder r 3.10 — top follows the wraps at a uniform
+   0.40 running clearance. It merges into the boss posts and
+   fills the centre + 0.30 gaps.
+2. **Shell apron**: box(X -11..11, Y -0.37..2.30,
+   Z 8.90..10.90) fused into shell-central before the build's
+   tray/infill trim, which conforms it (0.662 mm3 trimmed at
+   the west corner, where tray-left's own material closes the
+   corner). It also widens the stop post's base (top/contact
+   unchanged). Main top 5.90 — 3.00 below the apron.
+3. **Flank patches**: box(X +/-(8..18), Y 2.0..14.0,
+   Z 8.90..10.90) fused into shell-central at the same place;
+   the trim conforms the outer/south edges. Side effect,
+   recorded: the plate-seat blocks at the pockets' outer edge
+   (122.962 mm3 west; the wing band's conform cut against the
+   enlarged shell) changed host from tray to shell — the
+   union geometry is unchanged.
+
+### Verification (verify_hingefill.py + verify_hinge.py +
+verify_lap.py re-run on the final build)
+
+- Curtain containment: outside host 0.0000, hosts single
+  solids; apron outside shell = only the 0.662 conform trim.
+- Closure: at the notch spans, void beyond the r3.10 keep-out
+  in the wall band = 0.0000 (residual = the 0.40 annulus);
+  shell presence over the former gap bands 258/258; flank
+  pocket coverage 286/286.
+- Curtain x shelf = 0.0000; apron x shelf = 0.0000.
+- Full regression identical to the wing-lap round: pairwise
+  worst 0.0000; case vs internals 0.000 except the accepted
+  artifacts (J_WING envelope 42.380/side, Ø44 probe disc
+  3.6724 at the plunger); hinge arc sweep — only contact is
+  the stop at exactly 95.0 deg; pin fit 0.000; cell sweeps
+  unchanged (own spring-fin boxes only, totals
+  175.806/176.803/175.806); latch proof unchanged; outline
+  310.04 x 146.07, Z max 22.00.
+- Host deltas vs pre-round: infill +4.621, tray-left
+  -122.233 (the seat-block host change above, net of the
+  curtain +0.730), shell-central +535.054.
+
+### Renders
+
+PO framing refreshed: files/case296-winglap-persp.png (the
+black triangles and the under-barrel slot are gone; the field
+south of the hinge is one continuous surface) and
+files/case296-3d-top.png. The small dark triangles still
+visible right at the barrels' south are the blind notch
+pockets' mouths (shelf cut faces over the curtain) — surface
+shadow, not openings.
