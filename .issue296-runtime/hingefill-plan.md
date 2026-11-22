@@ -28,43 +28,67 @@ Main's mounting holes **H2 / H3**:
   modelled. H1 (0, 9.27) has no shell opening (section check).
 - Disposition: functional, must stay openable. No change.
 
-## Red opening — measured
+## Red opening — measured (CORRECTED after the first build)
 
-Closed-state hinge zone (axis A: Y −0.57, Z 19.30; wraps r2.70,
-bottom 16.60; bay south wall Y −2.37..−0.37, top 15.15):
+The first build of this round implemented the curtain over the
+whole hinge span and verification caught filler × shelf =
+16.010 mm³ at the knuckle spans: at a knuckle span the LID is
+present over the wall band (Y −2.37..−0.57, Z ≥ 15.35), so
+there is no 1.45 slot there — the only passage is the designed
+0.20 lid/wall mating gap. The plan's slot claim was wrong at
+knuckle spans. Re-measurement (horizontal sight-ray map +
+shell presence grid on the pre-round solids) gives the true
+opening complex, all within |X| ≤ ~11:
 
-- Under each shelf knuckle (X ±(4.3..8.6)) there is a horizontal
-  slot **Z 15.15..16.60 (1.45 tall)** through the wall line —
-  the boss posts fill the wall only at the boss spans
-  (±(0.5..4.0) and ±(8.9..10.9)); at the knuckle spans and the
-  centre gap (−0.5..0.5) the wall top is open under the wrap.
-  From the south, over the shell step, this slot is the dark
-  opening the PO circled (render close-up + section probes).
-- The 0.30 X-gaps at 4.0..4.3 / 8.6..8.9 are open over the same
-  Z band.
+(a) **Shelf notch pockets**: where the shelf is cut away for
+    the hinge bosses (per side X (0.0..4.3) and (8.6..11.2),
+    Z 15..22.3, Y −3.5..2.4), the wall top (15.15) is exposed
+    to southern sight lines wherever no boss post stands:
+    the centre gap (−0.5..0.5), the 0.30 gaps at 4.0..4.3 and
+    8.6..8.9. Over the wall top there is a direct view into
+    the bay.
+(b) **Shell skin gaps**: the shell sheet does not reach the
+    wall face over two wide bands — X −10.5..−2.5 and
+    X +1.0..+10.5, from Y −0.37 south to Y ≈ 1.8–2.3 (presence
+    grid, 0.5 step). Through them the dark Main cavity shows.
+    (The sheet was limited to the pre-revision shell footprint;
+    the g17 north edge is recessed there.) These two gaps are
+    the black triangles in the PO's render.
+(c) The under-wrap recess (Y −0.57..2.13, below the wraps) is
+    a blind shadow pocket once (a) and (b) are closed — its
+    back is the wall/posts/curtain, its floor the apron.
 
-## Closure design
+## Closure design (revised)
 
-Raise the wall top under the whole hinge span to a cylindrical
-curtain following the wraps:
+Two pieces, neither touches the shelf:
 
-- Filler on the wall hosts (centre-infill slice X −6..10.90,
-  tray-left slice X −10.90..−6 — the wall's own slicing):
-  box(X span, Y −2.37..−0.37, Z 15.15..17.60) cut by the axis
-  cylinder r **3.10** (xcyl) → top surface is the r3.10 cylinder
-  (Z 16.21 at the south face, 16.78 at the north face), a
-  uniform **0.40 clearance** under/behind every wrap.
+1. **Curtain at the notch spans only** — wall-top filler on
+   the wall hosts at X −10.90..−8.6, −4.3..4.3, 8.6..10.90
+   (infill slices X ≥ −6, tray-left slices X < −6):
+   box(span, Y −2.37..−0.37, Z 15.15..17.60) cut by the axis
+   cylinder r **3.10** → top follows the wraps at a uniform
+   0.40 clearance (Z 16.21 at the south face, 16.78 north).
+   It merges into the boss posts where they stand; it fills
+   the centre gap and the 0.30 gaps. Radius argument as
+   before: filler points ≤ 4.52 from A; the nearest rotating
+   shelf material off-axis (notch back-wall corner) sweeps at
+   4.92; the wraps are coaxial. Arc sweep verifies.
+2. **Shell apron** — close the skin gaps: box(X −11.0..11.0,
+   Y −0.37..2.30, Z 8.90..10.90) fused into shell-central
+   (the sheet's own 2.0 band), added before the existing
+   tray/infill trim so it is conformed by the project's own
+   idiom. It meets the wall face at Y −0.37, overlaps the
+   continuous skin south of Y 2.3, and widens the stop post's
+   base (post top/contact unchanged). Main top is 5.90 —
+   3.00 below the apron. Nothing shelf-side sweeps below
+   Z 15.35 in this plan zone; the arc sweep verifies.
+
 - Residual see-through at the wall line: the 0.40 annular
-  running clearance only (was 1.45 open slot). The centre stop
-  post (shell, top 19.10) and the notch pocket are unchanged.
-- Why it cannot foul the rotation: everything shelf-side that
-  moves within |X| ≤ 10.90 is either coaxial with A (the wraps —
-  occupied volume invariant under rotation) or at radius
-  ≥ 4.92 from A (the notch back wall corner); every filler
-  point is at radius ≤ 4.52 from A and its top is the r3.10
-  keep-out surface. The arc sweep verifies numerically anyway.
+  running clearance under the wraps, plus the blind notch
+  pocket above the curtain (back = the lid cut face).
+  The centre stop post (top 19.10) is unchanged.
 - Pins (r1.05 at A) sit inside the r3.10 keep-out — insertion
-  path untouched. Cells (top 14.65) stay below the filler
+  path untouched. Cells (top 14.65) stay below the curtain
   bottom (15.15). Latch receiver (X +12, north rib) is outside
   the span. The shelf itself is NOT modified.
 
@@ -73,10 +97,13 @@ curtain following the wraps:
 1. Build exports clean; infill / tray-left remain single solids;
    shelf bbox + volume unchanged; outline 310.04 × 146.07 and
    Z ≤ 22.00 unchanged.
-2. Closed state: filler × shelf = 0.000; filler × cells /
-   power board / Wings / plates / Main = 0.000.
-3. Residual gap at the wall line under the wraps: 0.40 nominal
-   (3.10 − 2.70), measured from the built solids.
+2. Closed state: curtain × shelf = 0.000; apron × shelf =
+   0.000; both × cells / power board / Wings / plates /
+   Main = 0.000 (verify_hinge's suite covers the hosts).
+3. Closure measured on the built solids: (i) at the notch
+   spans, no void outside the r3.10 keep-out in the wall band
+   (residual = the 0.40 annulus only); (ii) shell presence
+   grid over X −11..11, Y −0.37..2.30 shows no gaps.
 4. verify_hinge.py re-run: arc sweep 0.000 at all sampled
    angles, stop contact ~95°, pin model fits, cell extraction
    sweeps unchanged.

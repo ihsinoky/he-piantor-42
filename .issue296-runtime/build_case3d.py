@@ -850,23 +850,22 @@ tray_l = boss(tray_l, -10.9, -8.9, -10.85, -8.6)
 infill = report("infill+hinge", infill)
 tray_l = report("tray-left+hinge", tray_l)
 
-# HINGE CLOSURE (PO 2026-11-22, hingefill-plan.md): under each
-# knuckle the wall top (15.15) leaves a 1.45-tall slot up to the
-# wrap bottom (16.60), open through the wall line at the knuckle
-# spans, the centre gap and the 0.30 X-gaps — the dark opening
-# under the barrels in the PO's render. Raise the wall top over
-# the whole hinge span |X| <= 10.90 (the 15.15 wall span) to a
-# curtain whose top is the axis cylinder r 3.10: a uniform 0.40
-# running clearance under/behind every wrap (wrap r 2.70), the
-# only residual see-through at the wall line. Hosted like the
-# wall itself: centre-infill slice X -6..10.90, tray-left slice
-# X -10.90..-6. Every filler point is at radius <= 4.52 from A;
-# the nearest rotating shelf material off-axis (the notch back
-# wall corner) sweeps at radius 4.92 — the arc sweep verifies.
-infill = fuse(infill, cut(box(-6.0, 10.90, -2.37, -0.37, 15.15, 17.60),
-                          xcyl(-6.0, 10.90, 3.10)))
-tray_l = fuse(tray_l, cut(box(-10.90, -6.0, -2.37, -0.37, 15.15, 17.60),
-                          xcyl(-10.90, -6.0, 3.10)))
+# HINGE CLOSURE (PO 2026-11-22, hingefill-plan.md, revised
+# after the first build's filler x shelf = 16.010 at the
+# knuckle spans — the lid is present over the wall band there,
+# so no curtain is needed or possible at knuckle spans).
+# Piece 1: curtain at the NOTCH spans only (per side the shelf
+# is cut away at X (0.0..4.3) and (8.6..11.2); capped at the
+# 15.15 wall span 10.90): the wall top is raised to the axis
+# cylinder r 3.10 (0.40 running clearance to the wraps) where
+# no boss post stands — the centre gap and the 0.30 X-gaps.
+# Hosted like the wall itself (infill slices X >= -6,
+# tray-left slices X < -6); merges into the boss posts.
+for (_xa, _xb) in ((-4.3, 4.3), (8.6, 10.90)):
+    infill = fuse(infill, cut(box(_xa, _xb, -2.37, -0.37, 15.15, 17.60),
+                              xcyl(_xa, _xb, 3.10)))
+tray_l = fuse(tray_l, cut(box(-10.90, -8.6, -2.37, -0.37, 15.15, 17.60),
+                          xcyl(-10.90, -8.6, 3.10)))
 infill = report("infill+hingefill", infill)
 tray_l = report("tray-left+hingefill", tray_l)
 
@@ -879,6 +878,18 @@ tray_l = report("tray-left+hingefill", tray_l)
 # angle is sweep-verified (target ~95 deg).
 shell = fuse(shell, box(-0.45, 0.45, 1.88, 3.38, 10.0, 19.10))
 shell = report("shell-central+stop", shell)
+
+# HINGE CLOSURE piece 2 (hingefill-plan.md): the shell sheet
+# does not reach the bay wall face over two wide bands
+# (X -10.5..-2.5 and +1.0..+10.5, Y -0.37..~2; presence grid
+# measured) — the dark gaps south of the hinge, showing the
+# Main cavity. Apron in the sheet's own band (Z 8.90..10.90)
+# from the wall face to the continuous skin (Y 2.30), hinge
+# span with margin. Fused here, BEFORE the tray/infill trim
+# below, so the project's own conform cut shapes it. It also
+# widens the stop post's base (top/contact unchanged).
+shell = fuse(shell, box(-11.0, 11.0, -0.37, 2.30, 8.90, 10.90))
+shell = report("shell-central+apron", shell)
 
 # Shelf knuckles + pin slots + boss notches.
 for sgn in (+1, -1):
