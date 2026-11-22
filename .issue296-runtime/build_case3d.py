@@ -954,13 +954,22 @@ def boss(part, xa, xb, hole_xa, hole_xb):
 for (_xa, _xb, _ha, _hb) in [(0.5, 4.0, 0.2, 4.3), (-4.0, -0.5, -4.3, -0.2),
                              (8.9, 10.9, 8.6, 10.85), (-10.9, -8.9, -10.85, -8.6)]:
     infill = boss(infill, _xa, _xb, _ha, _hb)
-# Pin HEAD envelopes (coaxial -> static): the lid would
-# otherwise strike the head flanges at the centre span. The
-# shafts are NOT enveloped — they run inside the bosses' and
-# knuckle's own holes (the knuckle's slotted hole is a
-# designed feature, not notch material).
-for (_xa, _xb) in [(0.1, 0.5), (-0.5, -0.1)]:
-    ENV_PIECES.append(xcyl(_xa, _xb, 1.7 + RUN_CLR))
+# Pin HEAD envelope (coaxial -> static): one piece across
+# the whole centre span (-0.5..0.5, heads + the inter-head
+# gap): the lid would otherwise strike the head flanges, and
+# an unnotched sliver at |X| < 0.1 grazed the stop post at
+# 94.5 deg in the first remodel build (verify_corr).
+# Pin SHAFT envelopes at the four AXIAL-GAP strips (boss <->
+# knuckle): the shaft passes through the gaps with only the
+# lid edge beside it; the first remodel build left the lid
+# edge there and measured pin x shelf = 1.885 (4 x 0.4712 at
+# X +/-(4.0..4.3) and +/-(8.6..8.9), probe_pinoverlap.py).
+# Elsewhere the shafts are NOT enveloped — they run inside
+# the bosses' and knuckle's own holes (the knuckle's slotted
+# hole is a designed feature, not notch material).
+ENV_PIECES.append(xcyl(-0.5, 0.5, 1.7 + RUN_CLR))
+for (_xa, _xb) in [(4.0, 4.3), (8.6, 8.9), (-4.3, -4.0), (-8.9, -8.6)]:
+    ENV_PIECES.append(xcyl(_xa, _xb, 1.0 + RUN_CLR))
 infill = report("infill+hinge", infill)
 
 # ZONE REMODEL: the hinge-fill CURTAIN is DELETED. Its job —
