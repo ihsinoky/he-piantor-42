@@ -74,7 +74,7 @@ os.makedirs(MESH, exist_ok=True)
 # ---------------------------------------------------------------
 # Design parameter block (mirror of build_case3d.py ZONE PARAMS)
 # ---------------------------------------------------------------
-ZW_X = 22.4
+ZW_X = 21.4
 WALL_IN_Y = -2.37
 WALL_OUT_Y = -0.37
 LID_EDGE_Y = -0.57

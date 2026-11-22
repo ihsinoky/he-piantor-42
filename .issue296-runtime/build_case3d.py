@@ -65,7 +65,15 @@ PB = dict(x=26.25, yn=-62.37, ys=-4.37, top=0.15)  # power board
 # literals in the zone. Zone: |X| <= ZW_X, Y from the cavity
 # face (WALL_IN_Y) to the pad rabbet circle (PAD_RABBET_R about
 # PAD_C0) — boundaries on already-designed edges.
-ZW_X = 22.4                     # zone half-width (Zone A/B split line)
+ZW_X = 21.4                     # zone half-width: the plate tip line
+                                # (22.47) - 1.00 plate placement tolerance
+                                # - 0.07 hairline. (First remodel build
+                                # used the Zone A/B split 22.4; the winglap
+                                # shift tests then measured plate x shell
+                                # 3.93/6.48 under a 1 mm centre-ward plate
+                                # shift, vs 0.0000 before — the slab edge
+                                # must leave the tip segment to the Wing
+                                # band, which tolerates the shift.)
 WALL_IN_Y = CAV["ys"]           # -2.37  bay wall inner (cavity) face
 WALL_OUT_Y = BAY["ys"]          # -0.37  wall outer face = field north edge
 LID_EDGE_Y = -0.57              # shelf south edge line (0.20 south of wall face)
