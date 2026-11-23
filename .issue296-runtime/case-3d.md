@@ -1586,3 +1586,181 @@ files/case296-3d-top.png. The small dark triangles still
 visible right at the barrels' south are the blind notch
 pockets' mouths (shelf cut faces over the curtain) — surface
 shadow, not openings.
+
+## Addendum — zone remodel round (PO 2026-11-23, plan B)
+
+Trigger: the PO's annotated photo po-annotated-2.jpg — dark
+triangular recesses at the hinge (west of the trackpad, south
+of the barrels) still read as holes; the PO asked whether the
+modelling itself should be redone and directed a consultation
+with Opus. The consultation (opus-consult-answer.md, answering
+model claude-opus-5.5, verified from the session log)
+diagnosed a modelling-approach problem, not an execution
+problem: (1) the centre top surface was never designed — it
+was inherited from the g17 footprint and boolean order;
+(2) the shelf hinge notches were rectangular boxes minus an
+inscribed round wrap, leaving corner voids; (3) the bay
+boundary had no single source of truth (>= 9 hand-typed
+literals); (4) surface ownership was fragmented across
+shell / infill / tray-left (split at X -6, asymmetric) and
+decided by boolean order; (5) acceptance criteria measured
+interference and through-gaps, never visible surface quality.
+The PO adopted plan (B): remodel the centre bay + hinge zone
+as one designed construction, preceded by a visible-surface
+gate. Plan of record: zoneremodel-plan.md.
+
+### The visible-surface gate (verify_surface.py, new)
+
+Mesh height map (0.25 mm grid, max-Z wins) vs the designed
+level map (shelf 22.00, field 10.90) with a seam registry
+R1–R9 (pad rabbet circle, plate footprints dilated, H2/H3
+discs, DLED, SW1 notch, latch groove + stem slot, hinge box,
+mating band), plus sight rays from due south at 0° and 30°
+elevation through the hinge band against a designed 2D Y–Z
+profile per X-span kind. FAIL = connected depression /
+recess > 0.3 mm deep and > 0.25 mm² outside the registry.
+
+REPRODUCTION on the pre-remodel build (gate-current2.log):
+FAIL, and the flags are the genuine defects, two of them
+never seen by any earlier suite:
+- D1: field holes X ±(4..8), Y 2.75..9.50 (14.06 mm²/side,
+  depth 11.55 — open to the cavity floor): the Zone A sheet
+  did not cover the field south of the knuckles at all.
+  OCC probes (probe_gateflags.py): no shell material at
+  (±6, 6); the hingefill presence grid only ever covered
+  Y -0.37..2.30 and the flank patches X ±(8..18) Y 2..14 —
+  D1 sat between them, unprobed, through every round.
+- D2: field holes X ±(10.5..12.25), Y 14..16.75
+  (2.75 mm²/side), just north of the flank patches.
+- Sight: notch-pocket recesses at boss / gap / centre spans
+  (max recess 2.93 / 5.03) — the box-notch corner voids of
+  the PO's photo (the wrap's inscribed circle never filled
+  the box corners; the closure round could not touch them
+  because the shelf was frozen).
+Two first-run flags were registry gaps, fixed as registry,
+not geometry: the latch stem slot (R9) and the head-envelope
+disc radius at the centre span.
+
+### The remodel (build_case3d.py)
+
+- ZONE PARAMS block: one source of truth (ZW_X, wall in/out,
+  lid edge, hinge axis A, WRAP_R, RUN_CLR, boss / knuckle
+  spans, axial clearance, hinge end, field Z, wall split,
+  stop, pad centre / rabbet). _cover_check() proves the 1-D
+  interval cover per side: pin-head space, boss1, clearance,
+  knuckle, clearance, boss2, end clearance tile [-11.2, 11.2]
+  with no orphan ranges.
+- Field: zone_field() — ONE closed 2D wire (north = the wall
+  face line, sides X = ±ZW_X, south = the r28 pad-rabbet
+  arc), the DLED hole subtracted in the wire, extruded once
+  8.90 -> 10.90, fused into the shell. Zone A sheet /
+  sweep_down deleted for the zone (Zone B unchanged);
+  prof_cut no longer touches the zone's visible top.
+- Hinge as a designed joint: all four bosses on ONE host
+  (centre-infill; the wall split moved to X -11.2, the hinge
+  end). Boss = post + coaxial wrap + a SOUTH WEB standing on
+  the field (box Y -0.37..2.13, Z 10.90..19.30) that closes
+  the under-wrap region the sight line sees. Curtain, apron,
+  flank patches: deleted.
+- Shelf notches: ONE envelope cut — the union of the
+  RUN_CLR-expanded boss primitives swept 0..95° about the
+  axis (2° steps), plus pin envelopes (head cylinder r 2.10
+  across the centre span; shaft cylinders r 1.40 at the four
+  axial-gap strips). Rectangular box notches: deleted.
+- ZW_X 21.4, not the brief's nominal 22.4: at 22.4 the slab
+  edge sat 0.07 from the plate tip, the tip seam collapsed
+  to 0.07–0.23 and a 1 mm centre-ward plate shift interfered
+  with the shell by 3.93 mm³ (the lap system's designed
+  placement tolerance lost). At 21.4 (plate tip line 22.47
+  − 1.00 tolerance − 0.07 hairline) the tip segment returns
+  to the Wing band, which tolerates the shift; every Wing
+  seam / shift number is back to the freeze value. The strip
+  21.4..22.4 was verified covered at 10.90 in the old build
+  by the gate, so no hole opens there.
+
+### Findings inside the round (honest record)
+
+- Build 1: pin x shelf = 1.8850 at every angle — the pin
+  shaft passed through un-notched lid at the four axial-gap
+  strips (the old box notches had covered the gaps). Fixed
+  by the shaft envelope pieces (+ a centre piece closing a
+  |X| < 0.1 sliver that grazed the stop post). Build 2/3:
+  pin x shelf = 0.0000 at all angles.
+- THE STOP WAS NEVER MEASURED BEFORE THIS ROUND. Both
+  suites print stop_angle = shell_hits[0] if any else 95.0;
+  on the pre-remodel build the sweep contact list was EMPTY
+  — the recorded "stop contact at 95.0°" of every prior
+  round was the script default, not a measurement. The old
+  box notch had removed the centre lid edge, so the designed
+  stop never engaged and the shelf rotated freely past 100°.
+  The remodel restores the designed stop: first touch at
+  94.5° in the 0.5°-sampled sweep (probe_stopcontact.py:
+  lid top edge lands on the post top; geometric crossing
+  94.25° from the r 2.70 edge vs post top 19.10 — both
+  dimensions unchanged from the hinge round; penetration if
+  forced grows ~0.005 / 0.5°, i.e. the stop doing its job;
+  no other contact at any angle). Cell extraction at 94.5°
+  is numerically identical to the freeze build at 95.0°, so
+  the 12-step tool-less swap is unaffected. Recorded as a
+  deviation-with-reason: the invariant "opens to the stop"
+  now holds by measurement for the first time; the stop
+  angle is 94.5° sampled / 94.25° geometric against the
+  nominal 95.0° label. NOT retuned (retuning STOP_TOP by
+  0.035 would only fit the label to the sampler, not change
+  the geometry's intent). Flagged to the PO via the PMO.
+- verify_hingefill is SUPERSEDED for closure claims: its
+  probes address the deleted curtain / patches and now
+  report their absence (it still exits 0; it is report-only).
+  The closure claim is carried by verify_surface.
+- Lap seat fringe: the old sheet's footprint leaked past the
+  r28 rabbet circle into the seat fringe west of the south
+  cover screws; the designed wire stops at the circle.
+  Bounded deltas, all criteria still pass: rabbet-floor
+  shell material r26..27 9.7918 -> 5.7105 (> 0 required);
+  labyrinth worst free ratios 0.800–0.803 -> 0.821–0.823
+  (< 1.000, still blocked); south screw engagement
+  2.441 -> 2.387 (lap) and cover-screw engagement
+  6.764 -> 6.618, boss material 42.095 -> 41.562 (padcover).
+  North bosses identical.
+- Wing bandtop at the tip segment (Y 0/10): 0.540/0.600 ->
+  0.211–0.284 — an attribution change, not a surface change:
+  west of the seam the field-level surface is now band
+  (0.77) + slab sharing the boundary at X 21.4, both at
+  10.90, flush; seamblock (0.007) and tongue (~0.44–0.50)
+  unchanged, seams and shift tests identical.
+
+### Regression (freeze = tip 88e581cff build, same morning)
+
+- Solids: plate-left 12421.897, plate-right 12421.827,
+  plunger-sw1 39.519, light-pipe-dled 14.137, latch-slider
+  254.065, trackpad-cover 927.044 — IDENTICAL volume AND
+  bbox. Zone parts move by design: tray-left 66275.911 ->
+  65789.828, tray-right 61945.023 -> 61663.261,
+  centre-infill 8125.439 -> 8498.300, shell-central
+  5506.634 -> 5892.965, north-shelf 96607.277 -> 96681.099
+  (shelf span ±152.30 and top 22.00 unchanged).
+- verify_corr / verify_hinge: exit 0; diff vs freeze = the
+  stop block (see above) + shelf volume ONLY. Outline
+  310.04 x 146.07, Z max 22.00, north face flush, latch
+  0.840 / 0.000, cell sweeps 175.806 / 176.803 / 175.806 +
+  0.014 tongue graze, power-board drop 12.000, pairwise
+  0.000 except J_WING 42.380/side and the Ø44 probe 3.672 —
+  all identical.
+- verify_winglap: exit 0; diff = tray volumes + the tip
+  bandtop attribution above. Seams (0.30), worst seam 0.30,
+  ALL plate-shift interferences identical (0.0000 restored).
+- verify_lap / verify_padcover: exit 0; diffs = the seat
+  fringe items above only.
+- verify_surface: PASS — height test 0 unregistered
+  depressions; sight test 0 unregistered recess patches.
+  The hinge running clearance (0.40) exists only as the
+  designed envelope: the notch back wall at the r 2.10 /
+  r 1.40 cylinders, modelled in the gate as a "backwall"
+  profile after probe_centre.py showed the actual wall on
+  the cylinder (Y -2.53 at Z 20 vs -2.55 designed).
+
+Renders refreshed: files/case296-winglap-persp.png (PO
+framing), files/case296-3d-top.png, and new
+files/case296-hinge-closeup.png (hinge zone from the
+south-west: webs closing the under-wrap region, envelope
+notch, pin heads — no pockets).
