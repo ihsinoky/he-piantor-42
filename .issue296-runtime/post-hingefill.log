@@ -1,0 +1,23 @@
+== A: containment + single solids ==
+  curtain in infill: vol 26.510, outside 4.6211, solids 1
+  curtain in tray-left: vol 5.594, outside 5.5939, solids 1
+  apron in shell: vol 117.480, outside 0.6615, solids 2
+== B(i): no void outside r3.10 at the notch spans ==
+  X -4.3..4.3: void beyond the r3.10 keep-out 0.9127 mm3 (0.000 = closed)
+  X 8.6..10.9: void beyond the r3.10 keep-out 0.1711 mm3 (0.000 = closed)
+  X -10.9..-8.6: void beyond the r3.10 keep-out 0.1711 mm3 (0.000 = closed)
+== B(ii): shell presence over the former gap bands ==
+  presence grid: 258/258 present
+== B(iii): flank pockets closed (assembly top coverage) ==
+  pocket coverage grid: 286/286 covered
+== C: curtain/apron x shelf; shelf unchanged ==
+  curtain x shelf: 4.0958
+  apron x shelf:   0.0000
+  shelf vol old 96607.277 new 96681.099
+  shelf bbox old X -152.30..152.30 Y -64.37..2.13 Z 8.00..22.00
+  shelf bbox new X -152.30..152.30 Y -64.37..2.13 Z 8.00..22.00
+== D: host volume deltas vs pre-round (git fc664dd65) ==
+  centre-infill: old 8120.817 new 8498.300 delta +377.483
+  tray-left: old 66398.144 new 65789.828 delta -608.316
+  shell-central: old 4971.580 new 5892.965 delta +921.386
+done

@@ -277,6 +277,17 @@ class RayCaster:
 # shapes: ("rect", y0, y1, z0, z1) / ("disc", cy, cz, r)
 # ---------------------------------------------------------------
 def profile_shapes(kind):
+    """Designed 2D (Y-Z) profile per span kind. Shape kinds:
+    rect / disc = material (first hit = near surface);
+    backwall = the far side of a clearance-envelope VOID —
+    the notch's back wall: the ray enters the void (no hit)
+    and meets material again at the far cylinder surface.
+    At centre / gap spans the notch is exactly the envelope
+    void with the pin inside it (head r 1.7 / shaft r 1.0 as
+    material); the first remodel gate run modelled the centre
+    void's NEAR surface as the designed hit and flagged the
+    back wall (probe_centre.py: actual back wall at the
+    r 2.10 cylinder, Y -2.53 at Z 20 vs cylinder -2.55)."""
     wall = ("rect", WALL_IN_Y, WALL_OUT_Y, -2.65, 15.15)
     field = ("rect", WALL_OUT_Y, 45.0, FIELD_BOT, FIELD_TOP)
     lid = ("rect", -64.37, LID_EDGE_Y, 15.35, 22.00)
@@ -287,18 +298,36 @@ def profile_shapes(kind):
         return [wall, field, lid, post, web, wrap]
     if kind == "knuckle":
         return [wall, field, lid, wrap]
-    if kind == "centre":
-        # the designed surface at the centre span is the pin
-        # head's swept clearance envelope (head r 1.7 + RUN_CLR):
-        # the shelf notch there is cut by that envelope, so the
-        # first hit is the envelope surface or the head itself.
-        head = ("disc", AX_Y, AX_Z, 1.7 + RUN_CLR)
-        return [wall, field, lid, head]
-    return [wall, field, lid]  # gap
+    if kind in ("centre", "centre-gap"):
+        # the lid's south face is void inside the envelope
+        # band |dz| <= 1.7 + RUN_CLR: split the lid rect.
+        rv = 1.7 + RUN_CLR
+        lid_lo = ("rect", -64.37, LID_EDGE_Y, 15.35, AX_Z - rv)
+        lid_hi = ("rect", -64.37, LID_EDGE_Y, AX_Z + rv, 22.00)
+        back = ("backwall", AX_Y, AX_Z, rv)
+        if kind == "centre-gap":
+            return [wall, field, lid_lo, lid_hi, back]
+        head = ("disc", AX_Y, AX_Z, 1.7)
+        return [wall, field, lid_lo, lid_hi, head, back]
+    if kind == "end":
+        # hinge end strip (boss2 end + end clearance): no pin
+        # reaches here (shaft tip 10.80, blind floor 10.85) and
+        # no envelope cuts the lid — the lid edge is the
+        # designed surface.
+        return [wall, field, lid]
+    # gap: pin shaft (material) inside its envelope void
+    rv = 1.0 + RUN_CLR
+    lid_lo = ("rect", -64.37, LID_EDGE_Y, 15.35, AX_Z - rv)
+    lid_hi = ("rect", -64.37, LID_EDGE_Y, AX_Z + rv, 22.00)
+    shaft = ("disc", AX_Y, AX_Z, 1.0)
+    back = ("backwall", AX_Y, AX_Z, rv)
+    return [wall, field, lid_lo, lid_hi, shaft, back]
 
 
 def span_kind(x):
     ax = abs(x)
+    if ax < 0.1:
+        return "centre-gap"   # between the two pin heads
     if ax <= 0.5:
         return "centre"
     for (a, b) in BOSS_SPANS:
@@ -307,6 +336,8 @@ def span_kind(x):
     for (a, b) in KNUCKLE_SPANS:
         if a - 1e-9 <= ax <= b + 1e-9:
             return "knuckle"
+    if ax > BOSS_SPANS[-1][1] and ax <= HINGE_END + 1e-9:
+        return "end"
     if ax <= HINGE_END + 1e-9:
         return "gap"
     return None
@@ -320,11 +351,16 @@ def designed_southmost(kind, z):
             _, y0, y1, z0, z1 = sh
             if z0 - 1e-9 <= z <= z1 + 1e-9:
                 best = max(best, y1)
-        else:
+        elif sh[0] == "disc":
             _, cy, cz, r = sh
             dz = z - cz
             if abs(dz) <= r:
                 best = max(best, cy + math.sqrt(r * r - dz * dz))
+        else:  # backwall: far side of the envelope void
+            _, cy, cz, r = sh
+            dz = z - cz
+            if abs(dz) <= r:
+                best = max(best, cy - math.sqrt(r * r - dz * dz))
     return best
 
 
@@ -344,14 +380,14 @@ def _ray_rect(o, d, y0, y1, z0, z1):
     return tmin
 
 
-def _ray_disc(o, d, cy, cz, r):
+def _ray_disc(o, d, cy, cz, r, far=False):
     oy, oz = o[0] - cy, o[1] - cz
     b = oy * d[0] + oz * d[1]
     c = oy * oy + oz * oz - r * r
     disc = b * b - c
     if disc < 0:
         return np.inf
-    t = -b - math.sqrt(disc)
+    t = -b + math.sqrt(disc) if far else -b - math.sqrt(disc)
     return t if t >= 0 else np.inf
 
 
@@ -361,9 +397,12 @@ def designed_first_hit(kind, o_yz, d_yz):
         if sh[0] == "rect":
             _, y0, y1, z0, z1 = sh
             best = min(best, _ray_rect(o_yz, d_yz, y0, y1, z0, z1))
-        else:
+        elif sh[0] == "disc":
             _, cy, cz, r = sh
             best = min(best, _ray_disc(o_yz, d_yz, cy, cz, r))
+        else:  # backwall
+            _, cy, cz, r = sh
+            best = min(best, _ray_disc(o_yz, d_yz, cy, cz, r, far=True))
     return best
 
 
