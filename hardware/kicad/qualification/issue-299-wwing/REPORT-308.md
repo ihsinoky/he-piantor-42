@@ -844,3 +844,138 @@ Wing stitch tracks in this pass used w0.2 for plane stitches
 (predecessor practice; the Ø0.6 via annulus carries the plane
 connection) against the w0.3 spec width for GND/HALL_3V3 —
 recorded here for the order-preparation checklist.
+
+## Errata — Wing completion addendum (post-review corrections, 2026-12-03)
+
+This section corrects the Wing completion addendum above,
+following the Codex cross-model review of the pass
+(commit-then-reveal protocol: the reviewer measured blind,
+wrote its own numbers, then adjudicated the addendum's
+claims; evidence in `.issue308-runtime/review2/`). The
+review confirmed the headline connectivity results (17R
+unconnected 51 → 23, 17L 56 → 33, 17R GND fully connected,
+no introduced different-net pair < 0.15 anywhere) and raised
+the five corrections below. **D-066 in `docs/decisions.md`
+is not edited** — decision records are never edited after
+acceptance — so this errata is the correction of record for
+the items below, including the strip-boundary value in (c).
+No board file was modified by this errata pass.
+
+### (a) 17R WING_EN is not fully closed
+
+The 17R result's "Closed:" sentence overstated one net.
+WING_EN has **3 islands (24/1/1 pads)** with **U_MUX_A.2 and
+U_MUX_B.2 each stranded alone** (2 DRC unconnected items —
+the same two endpoints already listed in the addendum's
+named residuals); only its TP branch closed (the six new TP
+bridge segments all measure ≥ 0.20 to foreign copper, min
+0.200499). MUX_A0, H_A2_RAW and MUX_OUT_A/B/C are fully
+closed, and GND is fully connected (79 pads + all 31 saved
+fill polygons, one island, 0 items). The "0.20-mandated
+class discharged" headline is therefore corrected: the class
+is discharged **except WING_EN's two pin-2 endpoints**, which
+remain named residuals. The 17R unconnected total (23)
+already included these 2 items; no count changes.
+
+### (b) Census attribution re-based to `d99daf1f0`
+
+The splits printed in the addendum — 17R 523 = 302
+inherited + 221 introduced; 17L 290 = 267 + 23 — reproduce
+exactly under the pass's native census method, but against
+the older Issue #299 reference boards (`761d68d92` /
+`1f654afee`), **not** against HEAD-before-pass `d99daf1f0`
+as the interpretation ruling states. Re-based to
+`d99daf1f0` with the same native method: **17R 523 = 499
+inherited + 24 introduced** (23 in-strip, 1 outside — see
+(e)); **17L 290 = 269 inherited + 21 introduced** (all 21
+in-strip, min 0.152107). The reviewer's independent
+analytic census agrees in structure (17R 509 = 485 + 24;
+17L 287 = 266 + 21). Totals (523 / 290) and the
+sub-0.15-introduced = 0 conclusion hold under every method.
+Consequently the addendum's "195 outside = the pre-existing
+redo-pass population" wording, and the fabrication-readiness
+figures derived from the #299-referenced split ("302
+inherited", "195 pre-existing redo-pass pairs"), are
+corrected to the `d99daf1f0` attribution above: of the
+outside-strip rows in the #299-referenced inventory, 194 of
+195 match incoming (`d99daf1f0`) signatures; the one
+exception is the replacement pair in (e).
+
+### (c) 17L strip boundary — exact value 141.130278 mm
+
+The exact pad-geometry midline is **141.130278 mm** (17R:
+58.869722 mm; the pair sums to exactly 200.000000). The
+recorded 141.135 came from averaging the rounded edge
+values (138.99, 143.28) and sits 4.722 µm east of the true
+midline. No sub-0.20 pair has its closest-approach midpoint
+in [141.130, 141.135), so no pair's governing floor changes
+and no clearance outcome is affected. D-066's recorded value
+is not edited (see the preamble); this errata is the
+correction of record.
+
+### (d) 17L GND residuals — description completed
+
+The addendum described 17L's eight GND markers as
+"zone↔zone pairings of padless fill fragments". The
+reviewer's saved-copper graph finds **nine pad-bearing GND
+islands** (pad counts 63, 5, 3, 3, 1, 1, 1, 1, 1).
+Separated groups beyond the two MUX pin-vias include
+**J_WING.8/.10/.12**, a **J_WING.2/.4 + TP_W_GND_C** group,
+three further GND test points, and a **five-pad HB5/HC5
+group**. One DRC marker is a track↔via link to the via at
+(145.5, 63.0) on the island carrying U_MUX_A.14. (Zone
+markers reuse the same zone UUID/position, so the markers
+alone cannot identify the specific polygons.) The
+U_MUX_A.14 / U_MUX_C.14 pin-via note in the addendum stands
+as written.
+
+### (e) One introduced outside-strip sub-0.20 pair on 17R — fix attempted, does not close; named residual
+
+The pair: this pass's replacement **H_B1_RAW** track
+(83.370, 59.600) → (77.780, 55.780), w0.10, B.Cu, against
+the **H_B0_RAW** via at (82.751, 58.551) Ø0.60 — gap
+**0.166845 mm** (review analytic census; 0.1669 by the
+native census), closest-approach midpoint x = 82.535,
+**outside the strip** (x ≤ 58.87), where the floor is 0.20.
+Under the interpretation ruling's own signature attribution
+this is an introduced outside-strip sub-0.20 pair, so duty
+(b) of the ruling ("outside the strip, no pair involving
+this-pass copper below 0.20") is violated by exactly this
+one pair, and the ruling's "not created or worsened by this
+pass" does not hold for it. For the record: the predecessor
+track at the same via measured 0.165257, so the pass
+improved the local gap by ≈0.0016 and removed a separate
+sub-0.15 pair the old track carried.
+
+A copper-only reroute of the segment was attempted against
+the committed (saved-fill) geometry on 2026-12-03 and
+**does not close**; the board is unchanged. Obstruction
+evidence: every B.Cu path from the H_B1 via (83.372,
+59.597) to the south-west must thread the gate between the
+H_B0 via disc and the GND zone fill's southern edge.
+Measured via-centre → fill-edge distance is **0.767345**
+(nearest fill point (82.318, 59.185); the perpendicular foot
+falls inside the edge segment (82.801, 59.515) → (81.546,
+58.657)). A w0.10 track needs its centreline ≥ 0.55 from
+the via centre (0.30 radius + 0.20 clearance + 0.05 track
+radius) and ≥ 0.25 from the fill edge (0.20 + 0.05) — a
+0.80 budget against 0.767 available, short by ≈0.033. The
+fill wall is continuous: east, it wraps the H_B1 via itself
+with only 0.200158 of copper space between the via edge and
+the fill; west, it arcs over the second H_B0 via (80.851,
+58.551) at ≈0.504 from its centre. Grid searches over one-
+and two-vertex reroutes confirm the analytic result: the
+best achievable minimum clearance against all B.Cu foreign
+copper including saved fills is 0.183, and paths that reach
+≥ 0.20 against hard copper do so only by sitting 0.183 from
+the saved GND fill — trading this pair for a new sub-0.20
+pair against the fill, which the pass conditions equally
+forbid. Closing the pair therefore needs a change outside a
+copper-only reroute of this segment (a fill-boundary or via
+placement change — outside D-066's pass conditions). It
+remains a **named residual**. The 17R board file is
+unchanged (SHA-256
+`c7985f750c654ce8a7e68805b79057d22c7472871c523da2c7d869112bdfe3d4`).
+
+Fabrication-readiness statements in the addendum are
+unchanged: no board is fabrication-ready.
