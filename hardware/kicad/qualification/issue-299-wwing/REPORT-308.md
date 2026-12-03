@@ -436,3 +436,195 @@ J3 bundle GND vias should be placed before the signal hauls there.
 The wings need a strip-level re-route at 0.20 (or a PO decision to
 accept the base-era 0.10/0.15 spacings in the strip) before their
 residuals can close.
+
+## Correction addendum — Main board (2026-12-04, following the Codex cross-model review)
+
+Scope: Main only (`issue-292-wmain/`), copper changes only. No
+component, footprint or pad was moved; the outline and the schematics
+are untouched. The Codex review's measurements govern where they
+differ from the producer record above; every baseline below was
+reproduced independently before any correction was made.
+
+Commits on `issue-308-board-redesign-11deg`, in order: `6a6de6dc7`
+(MUX_A0), `3f8fc1f97` (MUX_A1), `3b6615a44` (VBAT_SENSE),
+`d5c01e720` (HALL_3V3), `a54206f43` (MUX_EN1), `8ef6bc323`
+(edge / HALL south run).
+
+### Reproduced baselines (untouched HEAD `e859670bb`)
+
+Counting configuration (the review's): board copy, DRC exclusions
+cleared, severities = error, rules min_clearance 0.2 /
+min_hole_clearance 0.25 / min_copper_edge_clearance 0.5, all
+net-class clearances 0.2, a `.dru` carrying the same thresholds,
+`kicad-cli pcb drc --all-track-errors --severity-all`. Run twice on
+the untouched HEAD board: edge items 113 in both runs with identical
+(object, edge) sets; unconnected 11 in both runs. The DRC clearance
+marker count is NOT stable under this configuration (501 vs 502,
+differing pair sets), so all clearance claims below rely on the
+exact-geometry census (native `SHAPE::Collide`, integer nm); DRC
+clearance markers are cited only as approximate. The base board
+under the same configuration: edge 18, unconnected 2.
+
+Exact census on HEAD Main: copper pairs 1,996 = 1,966 inherited +
+30 introduced; hole pairs 92; unconnected 11. The review's totals
+reproduce exactly.
+
+One review item does not reproduce as classified: `CFC.1` (ADC_C)
+vs a GND via at (128.295, 123.398) was listed among the introduced
+items on DRC-marker evidence. Exact measurement gives 0.1271 in
+BOTH the redesign and the base board; the via and the pad are
+base-verbatim and unmoved, and the exact census classifies the pair
+inherited. It was left untouched (it is not one of the exact-census
+30).
+
+### Target 1 — introduced clearance pairs: 30 → 16
+
+Fixed (14 pairs):
+
+- MUX_A0 (3 pairs: via vs CVCC2.2 pad 0.1451, via vs PAD_SCL track
+  0.1501, In2 link vs USB_DM track 0.1875). The layer-change via
+  moves (71.55, 116.93) → (71.30, 116.70); its In2 approach and B.Cu
+  feed are redrawn; the In2 snake link shifts west to x = 71.12 and
+  lands on the preserved base segment at (71.25, 118.20).
+- MUX_A1 (7 pairs, 0.0948–0.1487 vs the USB_DP staircase/diagonal
+  and the USB_DM via). No compliant local exit exists: the corridor
+  is sealed by the LED_DRV B.Cu band, the USB_DM via (72.70, 117.60)
+  and the USB_DP staircase, every candidate start joint sits inside
+  a neighbour's 0.20 bubble, and A* fails at spec clearance 0.20 on
+  B/In2 and on F/B/In2 in the field window. The completion-pass via
+  and its two link segments are replaced by a routed southern
+  detour (B.Cu south from the snake, east along y ≈ 127–129, via
+  (81.03, 126.93), In2 north-east, via (84.43, 122.38), F.Cu into
+  the north haul at (79.73, 113.43)); one In2 segment is bowed
+  north around the SWDIO via (0.187 → compliant).
+- VBAT_SENSE (5 pairs, incl. the short): see Target 4.
+
+Remaining 16, each named:
+
+- 12 × J2/J3 adjacent pad–pad pairs at nominal 0.2000 (the census
+  counts them at 0.199999, polygon quantisation): footprint-
+  intrinsic. Identical gaps exist on the adjacent pairs of both
+  connectors in the base board; the classification flipped only
+  because rotation changed pad shape signatures. Pads may not move.
+- 3 × LED_DRV_L / LED_DRV_R pads (U1.55, U1.63) vs RESET_N F.Cu
+  tracks at 0.1000 / 0.1000 / 0.1001: the RESET_N vertical runs in
+  the 0.245 mm corridor between the U1.55/63 column and the
+  unassigned U1.54/62 column; a compliant 0.05 track in that
+  corridor needs 0.45. Field-intrinsic at the 0.20 standard.
+- 1 × MUX_EN1 exit track vs PAD_DR via at 0.1931: an attribution
+  pair, accepted as the price of the Target-4 MUX_EN1 join. The
+  segment starts on the base stub's end disc, which already sits
+  0.193 from that via, and the stub's own inherited pair to the
+  same via is 0.109; no physical clearance anywhere was reduced.
+
+### Target 2 — edge clearance at the 0.5000 rule: 113 → 109
+
+Review-configuration DRC, stable across repeat runs on the final
+board (109 in both). Fixed: the HALL_3V3 south run is redrawn
+0.49 north on preserved joints (−4 items); a full west/east redraw
+of that run was rejected (0.134 to the SWDCLK via; 0.185 to
+SYS_3V3), so the joint-preserving connector form is used.
+
+The remaining items sit on 96 distinct copper objects
+(exact-geometry census): 8 pads (J2.MP / J3.MP at 0.000 — the
+sanctioned connector mounting pads on the outline; DLED_L/R.1/.2
+and RLED_R.1/.2 at 0.000–0.237 — the sanctioned LED row against
+the §R3 outline; pads may not move); 79 base-identical tracks and
+2 base vias (the west PAD_SCL / USB_DM maze and field tracks the
+recut NW edge now passes within 0.5 of — base-era copper whose
+eastward shift is blocked by the U1 pad rows and the interlocked
+0.05 fanout: a field re-fanout, not a local reroute); 4 non-base
+tracks (the 2 GND stitch tracks emanating from the in-band DLED
+GND pads — any copper touching those pads starts inside the 0.5
+band; the 2 HALL_3V3 north tracks at 0.293 — bounded south by
+LED_A: a 0.51 shift south crosses LED_A at 0.000 and still reaches
+only 0.408 edge distance); 2 non-base vias (the DLED stitches at
+0.471 / 0.234 — boxed by the pads east/west, the LED_A_L /
+LED_A_R tracks south and the edge north); 1 other.
+
+### Target 3 — HALL_3V3: connected
+
+Two F.Cu joins at the full 0.20 standard: (83.46, 89.84) →
+(84.66, 89.84) w 0.30 bridges the 1.2 mm gap between the
+U3/CHOUT tree and the J2.14/J3.14 group, and (128.26, 129.94) →
+(128.55, 130.35) w 0.30 lands the existing stub on TP3.1. Census:
+one group (CHOUT.1 / J2.14 / J3.14 / TP3.1 / U3.6); unconnected
+contribution −2.
+
+### Target 4 — named opens and the short
+
+- VBAT_SENSE ↔ RLED.1 short (0.0000): FIXED by copper reroute
+  only — no placement change was needed, so this is not a
+  blocker. The via moves east to (100.25, 82.10) (the
+  HOLE_RESERVATION area caps any northward move at y ≈ 82.07);
+  the F.Cu run passes north of the LED pads at y = 82.10, dives
+  through the RLED.1/RLED.2 pad gap at x = 101.75 (0.375 each
+  side) and lands on the preserved vertical at (102.80, 85.20);
+  the B.Cu feed is redrawn. DRC shorting_items 1 → 0;
+  VBAT_SENSE still one group (CVS.1 / RV1.2 / RV2.1 / U1.40).
+- MUX_EN1: the field cluster is joined to RPD3.1 (router haul at
+  the 0.20 standard: B.Cu stub exit, via (74.05, 116.55), In2
+  east, via (88.25, 117.45), B.Cu diagonal to (114.25, 128.15),
+  via (116.45, 130.35), In2, via (117.05, 133.15), F.Cu into
+  RPD3.1). J3.8 remains open: two A* attempts at the 0.20
+  standard (windows [95, 80, 125, 140] and [82, 78, 128, 142])
+  both failed; its stub is sealed in the J3 braid.
+- LED_DRV_L and LED_DRV_R remain open (one unconnected item
+  each). Measured obstruction at U1.55 / U1.63: the RESET_N
+  track sits 0.100 east; the neighbouring pads sit at 0.250
+  pitch gaps west, south and north (the north neighbour is the
+  unassigned U1.54/62 column — physically present copper), so
+  every exit corridor is ≤ 0.250 against the ≥ 0.45 a compliant
+  escape needs; A* fails for both nets at the 0.20 standard.
+  The only theoretical route uses the MODULE_FIELD_FINE 0.05
+  native field standard — a design-rule decision, not taken in
+  this pass.
+- GND U1.14/16 island remains open (it was already open in the
+  base — these are the base board's only 2 unconnected items).
+  A via search over a 1.35 × 1.00 mm box at 0.05 grid around
+  the island found zero feasible via points at the 0.20
+  standard.
+- GND J3 pins 3/5/7/11 remain open (one item each). Widened
+  search: via-feasible pockets exist ≈ 4.5 mm west (x ≈ 107.7),
+  but no straight F.Cu track from any stub end reaches any of
+  them (1,434 / 1,203 / 999 / 599 via-feasible points tested
+  per pin; 0 reachable), and every bent channel between the
+  MUX_OUT_A/B/C diagonals measures 0.4–0.68 against the 0.80 a
+  w 0.20 track needs. Worked example: J3.3's straight westward
+  run crosses MUX_OUT_C at 0.000 and passes the MUX_OUT_B via
+  at 0.020. J3.13's pocket existed only because it sits south
+  of MUX_OUT_A's end.
+
+### Final state of Main (stable configuration)
+
+- Exact census: copper pairs 1,982 (1,966 inherited + 16
+  introduced, all named above); hole pairs 92 (unchanged);
+  unconnected 8 (MUX_EN1 J3.8; LED_DRV_L; LED_DRV_R; GND
+  U1.14/16 island; GND J3.3 / J3.5 / J3.7 / J3.11).
+- Review-configuration DRC: edge items 109 (two runs identical),
+  shorting items 0; clearance markers ≈ 501 (unstable metric —
+  not relied on).
+- Pad census vs HEAD `e859670bb`: 59 footprints / 251 pads
+  identical in position, orientation, size and net assignment —
+  0 unsanctioned. Outline unchanged; schematics untouched.
+- `wmain.kicad_pro` SHA-256 unchanged:
+  `39523b6f02ef0b83d93d9661fa86e729052b3c87a1ae1e4ec49d577483348f83`.
+- track_dangling 38 → 40 (+1 MUX_A0 landing stub, +2 MUX_A1
+  (orphaned In2 stub; the (72.33, 118.53) joint), +1 VBAT_SENSE,
+  −2 HALL_3V3 joins) — all same-net stubs, electrically inert.
+
+### Fabrication readiness — Main
+
+Main is NOT fabrication-ready. This pass removed every
+introduced defect that copper-only changes can remove
+(introduced pairs 30 → 16 with the 16 named and bounded above;
+the board's only short removed; HALL_3V3 connected;
+unconnected 11 → 8). What remains needs decisions above this
+pass: (i) the 8 unconnected items — LED_DRV_L/R need the field
+design-rule decision, and the four J3 GND pins plus J3.8 need
+braid-level rework or a placement change; (ii) the board as a
+whole still carries the base-era 0.10/0.15-spaced copper (1,966
+inherited sub-0.20 pairs) and 109 edge items against the recut
+outline — whether that manufacturing premise is acceptable is
+the same class of decision as the Wing strip question, for
+the PO.
