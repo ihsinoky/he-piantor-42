@@ -628,3 +628,219 @@ inherited sub-0.20 pairs) and 109 edge items against the recut
 outline — whether that manufacturing premise is acceptable is
 the same class of decision as the Wing strip question, for
 the PO.
+
+---
+
+## Wing completion addendum (D-066) — 2026-12-04
+
+This addendum records the Wing completion pass executed under PO
+decision A (2026-12-03): in the Wing strip region only, copper
+clearance of the 0.15 mm class is permitted; everywhere else —
+the rest of the Wing boards and all of Main — the 0.20 mm rule
+stands. The decision is recorded as **D-066** in
+`docs/decisions.md` (commit `478ebd714`).
+
+### Counting configuration (one, stated, stability-demonstrated)
+
+All numbers below use the review configuration: board copy with
+`drc_exclusions` cleared; severities = error for clearance,
+hole_clearance, shorting_items, unconnected_items and
+copper_edge_clearance; design rules min clearance 0.20, min hole
+clearance 0.25, min edge clearance 0.50; all net-class clearances
+0.20; `kicad-cli pcb drc --all-track-errors --severity-all`.
+Run twice on each untouched board before any change, the counts
+were identical both times (17R: clearance 499, edge 43,
+hole_clearance 10, hole_to_hole 8, unconnected 51; 17L:
+clearance 261, edge 36, hole_clearance 1, hole_to_hole 1,
+unconnected 56). Clearance claims rest on the exact-geometry
+census (native SHAPE::Collide at 0.2000, signature attribution
+vs the base boards, fills and footprint drawings included),
+not on DRC marker counts, which are reported alongside where
+they diverge (Main's clearance markers are unstable between
+identical runs — 501/502 — and are not relied on anywhere).
+
+### Task 1 — Strip region boundaries
+
+Derived from footprint pad bounding boxes (the component-free
+channel between the connector/MUX strip and the first body
+column), full board height:
+
+- **17R: strip = x ≤ 58.87 mm** — midpoint of the channel
+  between the C_MUX_A/B/C east pad edge (x = 56.73) and the
+  MH_6_1/MH_12_1/MH_18_1 west pad edge (x = 61.01). Contains
+  J_WING, the TP column (x = 42), U_MUX (x = 49), C_MUX
+  (x = 55.5), H1/H2 and the U_HC6/C_HC6 sensor pair.
+- **17L: strip = x ≥ 141.135 mm** — midpoint of the channel
+  between the MH_6_2/MH_12_2/MH_18_2 east pad edge (138.99)
+  and the C_MUX west pad edge (143.28). Mirror-consistent
+  with 17R (58.87 + 141.135 ≈ 200).
+
+A copper pair's governing floor (0.15 vs 0.20) is decided by
+its closest-approach midpoint falling inside or outside the
+strip. Hole clearance 0.25 and edge clearance 0.50 are flat
+everywhere, unchanged.
+
+### Interpretation ruling (stated explicitly)
+
+The pass conditions' "introduced" is read as attribution
+against HEAD `d99daf1f0` (this pass's copper). The literal
+vs-base reading is already violated by ≈203 pre-existing
+redo-pass pairs outside the 17R strip (redo haul copper
+crossing the body at exact 0.15–0.199) and by 156 inherited
+sub-0.15 base pairs on 17R (105 on 17L); eliminating those is
+a full body re-route that D-066 does not authorise. Duties
+adopted and met: (a) no pair involving this-pass copper below
+0.15 anywhere; (b) outside the strip, no pair involving
+this-pass copper below 0.20; (c) inside the strip, this-pass
+pairs ≥ 0.15; (d) the pre-existing introduced sub-0.15 pairs
+(17R: 9; 17L: 0) are fixed; (e) the pre-existing outside-strip
+introduced sub-0.20 population is inventoried below as a named
+residual class — not created or worsened by this pass.
+
+### 17R — result
+
+Commits `3aa6f605a`, `2fdd3562b`, `71775fc62`, `572b9785f`,
+`4d838b621`. Unconnected 51 → **23** (DRC ×2 identical under
+the stated configuration; clearance 499, edge 54,
+hole_clearance 10, hole_to_hole 8 — the hole item set is
+identical to baseline, no new hole items). Exact census:
+523 pairs < 0.20 = 302 inherited + 221 introduced (26 in the
+strip, all ≥ 0.15; 195 outside = the pre-existing redo-pass
+population of ruling (e)); **sub-0.15 introduced = 0** (156
+inherited base pairs remain, disclosed). Pad census vs HEAD:
+110 footprints / 278 pads, 0 unsanctioned. `w17r.kicad_pro`
+SHA-256 `24bb6e0707d824d66f915911844315c85ccc1ccb475423846496bc425c949f8a`
+unchanged.
+
+Closed: all TP micro-bridges at exact ≥ 0.20 — MUX_A0,
+H_A2_RAW, MUX_OUT_A/B/C, WING_EN (the brief's 0.20-mandated
+class for 17R, discharged); GND fully connected (0 DRC
+items); HALL_3V3 9 of 18 islands; H_C0_RAW 2 of 3 groups; all
+9 pre-existing introduced sub-0.15 pairs eliminated.
+
+Named residuals (23 DRC items, measured, not forced):
+HALL strip class (U_MUX_A.13, U_MUX_B.13, C_MUX_A.1, J_WING.1,
+TP_W_H3V3.1 — sealed F/B free-space lakes at the 0.15 floor);
+HALL body sensors at the 0.20 floor (U_HC1.1, U_HC5.1,
+U_HB6.1; U_HC6.1 in-strip — exhaustive stub+via scan found
+zero valid sites); H_A4/A5/A6 escapes (single B neck ≈0.325 mm
+— a 0.1 track would need floor ≈0.11 < 0.15); H_C0_RAW east
+tree (22 mm band-north crossing fails at 0.15); MUX_A1/MUX_A2
+(inter-pin gap 0.29 — a track between pins needs 0.40 at any
+floor in this decision); WING_EN pin-2s U_MUX_A.2/U_MUX_B.2
+(bounded B cells, bridge gaps 3.5–5.3 mm). DRC edge items
+rose 43 → 54 (stitch vias near the west edge).
+
+### 17L — result
+
+Commits `245d9851c`, `5f08f2c10`. Unconnected 56 → **33**
+(DRC ×2 identical: clearance 282, edge 52, hole_clearance 1,
+hole_to_hole 1 — hole pairs identical to baseline). Exact
+census: 290 pairs < 0.20 = 267 inherited + 23 introduced
+(all 23 in-strip, ≥ 0.15; introduced outside strip = 0);
+**sub-0.15 introduced = 0** (105 inherited remain). Pad
+census vs HEAD: 110 footprints, 0 unsanctioned.
+`w17l.kicad_pro` SHA-256 unchanged (same value as 17R above).
+
+Closed: 9 TP/J_WING micro-bridges including H_B2_RAW at
+min-floor 0.20 (the brief's mandated link for 17L); GND
+islands at C_MUX_B.2/C_MUX_C.2, U_HC6.2/.5, U_MUX_B.14,
+U_HC1 and the J_WING group; HALL_3V3 17 groups → main + 2;
+WING_EN at J_WING.7, U_HC6.3, U_HC5.3; MUX_A1 J_WING.5.
+Note: U_MUX_A.14 / U_MUX_C.14 pin-vias are counted connected
+by DRC; the strict-collide census still separates them by a
+hairline — the same artifact class as the native pad↔fill
+strict-inequality artifact, disclosed here.
+
+Named residuals (33 DRC items): GND 8 (zone↔zone pairings of
+padless fill fragments — isolated fill slivers are endemic on
+17L; the MUX_A-area fragment's repair bridges were threaded
+on every layer/row attempted, with measured gaps recorded in
+the working notes); HALL_3V3 4 (U_HC1.1/U_HC3.1 pin-via scans
+found zero clearance-valid sites at the 0.20 floor, bridge
+gaps 14.277 / 12.775 mm; 2 fragment-pairing artifacts);
+11 sensor-signal hauls H_A0/A2/A4, H_B1/B3/B4/B5/B6,
+H_C0/C2/C4 (full hauls — the sensor pads have no trees;
+router unreachable at the 0.20 body floor; loose-proposer
+paths exist for H_C0/H_B1/H_A4/H_C2 but squeeze to
+0.1496–0.1904 against fixed copper, e.g. H_C2's pad approach
+best 0.1536 boxed by its own GND pad and via); MUX_A2
+J_WING.6 (with MUX_A1 routed, the joint corridor closes);
+MUX_OUT_A/B/C J_WING pads (B free-space pockets 0.4/0.5/0.5
+mm² at inflation 0.20 — sealed on B); WING_EN 6 (U_HC1.3
+unreachable; U_MUX_A/B/C.2 pin-2 cells bounded 2.0–4.1 mm²;
+3 strip-tree pairings). Edge items rose 36 → 52; clearance
+markers 261 → 282.
+
+### Task 3 — Main J3 braid rework attempt (0.20, Main unchanged rule)
+
+Attempted in a scratch copy only
+(`.issue308-runtime/wing15/braid/`); **the committed Main
+board was not modified** (`wmain.kicad_pcb` SHA-256
+`cd6b85b491205550fc2b79a89586f4a26ee5785148ec39741a9db5dbc5653874`
+= HEAD; `wmain.kicad_pro` unchanged). Method: rip only the
+J3 braid chains (MUX_OUT_A/B/C, MUX_A1, MUX_A0 F legs),
+weave GND first, reweave signals around the new GND copper.
+
+What the attempt proved: all four GND pins (J3.3/5/7/11)
+**do** close at exact ≥ 0.20 — w0.15 feeders from the
+existing stubs to vias verified fully covered by the In1
+GND plane (disc coverage 0.282/0.283 mm² each): pin 3 via
+(109.80, 90.30), pin 5 via (109.20, 89.11), pin 7 via
+(111.35, 87.00) after one relocation, pin 11 via
+(109.50, 85.60) after relocating it west and restoring
+MUX_A0's original chain underneath. MUX_OUT_C's pad leg
+also closes (B-layer crossing threaded between the pin-5
+and pin-3 GND vias through a 0.21 mm slot, F approach along
+J3.2's pad axis grazing pin-1's via at exactly 0.20).
+
+Why the reweave does not transfer: MUX_OUT_A's pad leg is
+sealed in every measured configuration. Its F run cannot
+pass MUX_A2's via (108.95, 85.25): north is the via's 0.55
+track exclusion, south is MUX_A0's restored line — the
+channel is empty at that x. On B, MUX_A2's B track
+(105.85, 88.05)→(108.95, 85.25) plus the same via's B
+exclusion wall the passage; an In2/F descent east of
+MUX_A2's F line (108.95, 85.25)→(111.55, 86.25) is blocked
+in turn by the relocated pin-7 GND via (111.35, 87.00),
+MUX_OUT_B's F run end (110.762, 86.338) and MUX_A1's B tree
+— the three exclusions overlap pairwise along every descent
+line measured. MUX_OUT_B, MUX_A1 and MUX_EN1 legs were
+mapped but not closed for the same zero-sum reason (each
+via pocket in the fan is triangulated by two fixed
+exclusions and the new GND vias). Because a partial transfer
+would leave the committed board's currently-connected signal
+nets open, the braid is restored to its committed state per
+the brief: **Main unchanged; GND J3.3/5/7/11 and J3.8 remain
+open**, now with a measured map of exactly which exclusions
+seal each leg. The scratch attempt is preserved, labelled,
+under `.issue308-runtime/wing15/braid/`.
+
+### Fabrication readiness (all boards, 2026-12-04)
+
+- **17R: NOT fabrication-ready.** 23 named unconnected items
+  remain (HALL strip class, 4 sensor islands, 3 MUX escapes,
+  H_C0 east tree, MUX_A1/A2, WING_EN pin-2s), plus the
+  disclosed residual classes: 302 inherited sub-0.20 pairs
+  (156 of them sub-0.15, all base-era strip copper — the
+  premise D-066 accepts for the strip, but they extend
+  board-wide in the base copper) and 195 pre-existing
+  redo-pass sub-0.20 pairs outside the strip.
+- **17L: NOT fabrication-ready.** 33 named unconnected items
+  (11 sensor hauls, GND/HALL fill-fragment pairings,
+  MUX_OUT J_WING pads, WING_EN and MUX_A2 residuals), plus
+  267 inherited sub-0.20 pairs (105 sub-0.15, base-era).
+- **Main: NOT fabrication-ready** (unchanged by this pass):
+  8 unconnected items — LED_DRV_L/R await the field
+  design-rule decision (out of scope here); GND J3.3/5/7/11
+  and J3.8 — the braid attempt above shows GND closure is
+  geometrically possible only as part of a full fan reweave
+  whose signal legs do not all close at 0.20, so this needs
+  a PO-level choice (placement change, a rule decision for
+  the fan, or accepting the opens), not more copper work
+  under the current rules.
+
+Wing stitch tracks in this pass used w0.2 for plane stitches
+(predecessor practice; the Ø0.6 via annulus carries the plane
+connection) against the w0.3 spec width for GND/HALL_3V3 —
+recorded here for the order-preparation checklist.
