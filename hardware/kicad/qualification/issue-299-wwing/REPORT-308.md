@@ -979,3 +979,225 @@ unchanged (SHA-256
 
 Fabrication-readiness statements in the addendum are
 unchanged: no board is fabrication-ready.
+
+## Addendum — Main completion pass under the staged-relaxation policy (2026-12-04)
+
+This addendum records the Main completion pass run under the PO
+policy of 2026-12-04 (「制限を段階的に解除して、実現する方法を
+見つけ出す」, recorded as **D-067**): relax constraints in stages
+to find a way to make it work; placement change is the last
+escalation — where relaxation demonstrably cannot close a net,
+work stops on that net, no footprint is moved, and the measured
+minimum placement change is reported. Scope: the Main board only
+(`issue-292-wmain/wmain.kicad_pcb`), against HEAD `2eb00daa1`.
+Counting configuration (stated once, demonstrated stable):
+review-configuration DRC (exclusions cleared, all severities
+error, rules 0.20/0.25/0.50, net-class clearance 0.20 + .dru) —
+unconnected 8 and edge 109 reproduced identically on the
+untouched board across repeat runs; clearance claims rest on
+the exact-geometry census (native-shape method, fills included),
+not on DRC markers, whose totals vary ±1 between identical runs.
+
+### Regions (defined before routing; smallest region governs)
+
+- **FAN** — the J3 connector fan: rotated band around the J3 pad
+  row, u along the row from the J3.14 pad centre (112.378, 83.641)
+  toward J3.1, u ∈ [−1.2, 7.7], v (escape direction) ∈ [−1.6, 5.6];
+  polygon (113.719, 82.158), (115.419, 90.894), (108.351, 92.268),
+  (106.652, 83.532). Delimited from the pad row plus its physical
+  escape channel (stub corridor and the via pockets ≈4.5 mm west
+  of the stubs). **Adopted floor 0.15 mm.**
+- **FIELD** — the module field: the MODULE_FIELD_FINE rectangle
+  of D-057, x ∈ [69.3, 80.9], y ∈ [119.05, 128.9]. No floor
+  adopted (no closure; nothing introduced in this region).
+- **SROW** — the U1.14/16 area: x ∈ [73.3, 76.6],
+  y ∈ [123.7, 126.2], nested inside FIELD. No floor adopted
+  (no closure; nothing introduced in this region).
+
+A pair is governed by the floor of the region containing its
+closest-approach midpoint; for boundary-crossing pairs the
+closest distance on the stricter side was also checked. Hole
+clearance 0.25 mm and edge clearance 0.50 mm were held flat
+everywhere, including inside the regions.
+
+### Per-net outcomes
+
+1. **GND J3.3 — CLOSED (FAN, stage 0.15).** F.Cu feeder (w0.15)
+   from the stub (112.455, 89.270) to a new 0.6/0.3 via at
+   (109.80, 90.30) landing on the In1 plane (saved-fill coverage
+   1.000). Governing introduced pair 0.1795 mm (vs the rerouted
+   MUX_OUT_C entry).
+2. **GND J3.5 — CLOSED (FAN, stage 0.15).** Feeder (w0.15) to a
+   new via at (109.20, 89.11), fill coverage 1.000. Governing
+   introduced pair 0.1524 mm (vs the J3.4 pad) — the pass minimum.
+3. **GND J3.7 — CLOSED (FAN, stage 0.15).** Feeder (w0.15) to a
+   new via at (111.35, 87.00), fill coverage 1.000. Governing
+   introduced pair 0.1592 mm (vs the MUX_EN1 stub).
+4. **GND J3.11 — CLOSED (FAN, stage 0.15).** Feeder (w0.15) to a
+   new via at (110.40, 86.90), fill coverage 1.000. Governing
+   introduced pair 0.155 mm class (vs the J3.10 pad).
+   All four via sites are legal at the unrelaxed 0.20 floor
+   against committed copper; the relaxation was needed for the
+   feeders' channels (0.4–0.68 mm against the 0.80 mm a w0.2
+   track needs at 0.20), as measured by the earlier passes.
+   The two legs that sealed the fan were ripped and rerouted
+   completely at 0.20 before the feeders were placed:
+   MUX_OUT_C (F.Cu chain ripped; In2 run + F.Cu entry from a new
+   via at (111.60, 91.55); west dive via at (106.10, 87.00), its
+   disc overlapping the west stub track) and MUX_OUT_A (F.Cu
+   diagonal ripped; west dive via (106.00, 84.30), In2 run, east
+   via (111.70, 87.80), F.Cu entry). Both legs verify as single
+   pad groups end-to-end; MUX_OUT_B is unchanged. Pad groups:
+   GND [55, 2, 1, 1, 1, 1] → [59, 2].
+5. **MUX_EN1 at J3.8 — STILL OPEN (stop-and-report).** The stub
+   (112.951, 86.585) → (111.978, 86.816) is ringed on F.Cu by
+   continuous foreign copper (MUX_OUT_B's entry north, MUX_A2's
+   entry south, the pad row east, the A1/A2 via field west):
+   its free-space component at floor 0.15 / w0.15 is a 180-cell
+   sliver (x 111.70–113.55, y 86.40–86.85) containing no legal
+   via site at any floor ≥ 0.05, and additive F.Cu routing is
+   impossible at every floor (the seal is topological, not a
+   width). Feeders were attempted to five via placements
+   (west (108.10, 88.60), north (109.00, 90.40), near-stub
+   (110.80, 88.60) at floor 0.10, and hand-threaded slot paths
+   at 0.15/0.12/0.10): the best hand path fails on the flat
+   hole rule (0.235 mm < 0.25 to the GND pin-7 via's drill) and
+   on MUX_OUT_B's committed F.Cu diagonal
+   (103.350, 84.250) → (111.850, 88.550), which crosses every
+   southward approach to the near-stub via. Hauls: the via's
+   B.Cu free component is a sealed 329-cell pocket; an In2 haul
+   south is crossed by the rerouted MUX_OUT_C In2 run and the
+   A0/A1/A2 In2 geometry. A fourth-leg reroute (MUX_OUT_B's
+   diagonal onto B.Cu or In2) was attempted beyond the consulted
+   rip budget and has no path at 0.20 on either layer.
+   **Measured minimum placement change:** the F.Cu slot west of
+   the stub measures 0.29 mm against the 0.45 mm a w0.15 track
+   needs at floor 0.15 (deficit 0.16 mm); shifting J3 east by
+   one pad pitch (**0.5 mm**) reopens the fan geometry with
+   margin. Not applied — a PO decision under D-067.
+6. **LED_DRV_L (U1.55) — STILL OPEN (stop-and-report).** Inside
+   FIELD. F.Cu escape is sealed at every floor down to
+   0.05 mm — D-057's own finest class, the board's finest
+   existing rule: the pad's reachable free space at 0.05/w0.05
+   is a blob (x 72.08–75.03, y 121.42–124.75) that reaches
+   neither the field's west strip nor any field exit; its walls
+   are the module's own pads (0.40 mm pads on a 0.65 mm grid,
+   0.25 mm streets) plus the 0.05-class fanout tracks occupying
+   the streets (a street with a centred w0.05 track leaves
+   ≈0.10 mm per side, less than w + 2f for any track at any
+   floor ≥ 0.025). Via pockets: zero inside the blob at the
+   standard 0.6/0.3 via at floor 0.05, and zero at the reduced
+   sizes 0.5/0.25 and 0.45/0.2 (checked per the Codex
+   consultation; a via-size change would in any case be a
+   separate fabrication-class decision for the PO, not adopted
+   here). The only legal via sites are in the west strip
+   (x ≤ 70.9), unreachable on F.Cu. A bounded fanout reweave
+   was assessed (Codex Q1): the binding walls at the pad's
+   latitudes are the land-pattern pads themselves, so shifting
+   fanout tracks does not open a compliant lane.
+   **Minimum placement change:** none by translation — the
+   module and its fanout move together and the obstruction is
+   preserved (Codex Q1 concurs). Closure requires a change
+   relative to the land pattern: a via pocket freed adjacent
+   to U1.55/U1.63 (fanout copper shifted ≥ 0.35 mm) or a
+   fanout/land-pattern redesign. Not applied.
+7. **LED_DRV_R (U1.63) — STILL OPEN (stop-and-report).**
+   Identical evidence to LED_DRV_L (same blob analysis, same
+   via scans, both pads measured).
+8. **GND U1.14/16 island — STILL OPEN (stop-and-report).**
+   Inside SROW. The two pads are tied by the existing w0.20
+   F.Cu track (74.450, 124.650) → (75.100, 124.650); every exit
+   is blocked by a continuous barrier on its layer:
+   (a) the direct F.Cu bridge to the connected U1.18 pad is
+   crossed (not merely tight) by VBAT_SENSE's F.Cu staircase
+   and dive via (75.45, 125.20);
+   (b) no legal GND via site exists in the SROW box at any
+   floor 0.05–0.20 with full In1 coverage (the In2/B underlay —
+   BTN's In2 diagonal, MUX_A2's B.Cu chain, VBAT_SENSE's B.Cu
+   run — plus the pads' hole shadows exclude the whole box);
+   (c) moving the staircase requires rejoining VBAT_SENSE's
+   B.Cu ends around MUX_A2's continuous B.Cu barrier (vertical
+   (74.525, 125.875) → (74.525, 124.650), diagonal to
+   (76.475, 122.700), via disc at (74.525, 125.875)): the only
+   B.Cu crossing is a 0.205 mm slot south of the via disc,
+   usable only at the 0.05 class, and both its approach legs
+   are blocked (ADC_C's B.Cu diagonal west, the disc itself
+   north); an In2 rejoin via candidate at (77.0, 125.40) is
+   illegal at 0.20 (GND/VBUS/BTN tracks), and a legal via row
+   exists at floor 0.10 (e.g. (75.45, 125.25)) but its F.Cu feed
+   is sealed in a 23-cell pocket at the staircase head, and
+   the alternative feed street (between U1.16 and U1.18) is
+   crossed by any island bridge;
+   (d) the one configuration that closes the island — rip the
+   staircase and its via, rejoin VBAT_SENSE on B.Cu with a
+   straight w0.10 link (74.40, 125.00) → (76.15, 125.20), add
+   the bridge — was built and measured in scratch: exact
+   census perfect (0 introduced, 0 worsened, island closed,
+   VBAT_SENSE whole), but the link must cross MUX_A2's B.Cu
+   vertical, and ripping that vertical splits MUX_A2
+   ({J2.9, J3.9} | {U1.9}); MUX_A2's own rejoin is blocked on
+   B.Cu by the same barrier geometry and on In2 by BTN's
+   diagonal and its hole shadow.
+   **Measured minimum placement change:** moving MUX_A2's
+   B.Cu via at (74.525, 125.875) ≥ 0.45 mm south opens the
+   B.Cu slot to the 0.20 class and makes configuration (d)
+   whole; equivalently a via/land-pattern placement change of
+   that size in the SROW barrier. Not applied.
+
+### Census before / after (exact geometry, same method both sides)
+
+| Measure | Before (`2eb00daa1`) | After (this pass) |
+|---|---|---|
+| Unconnected (DRC, review config) | 8 | **4** |
+| Copper pairs < 0.20 (native census) | 1,982 | 2,002 (1,982 inherited + 20 introduced) |
+| Copper pairs < 0.20 (exact census) | 1,972 | 1,992 (1,972 inherited + 20 introduced) |
+| Introduced pairs by region | — | FAN 20 (min 0.1524); FIELD 0; SROW 0; outside any region **0** |
+| Hole pairs < 0.25 | 92 | 92 (0 introduced) |
+| Worsened inherited pairs | — | 0 |
+| Edge-clearance DRC items (0.50 rule) | 109 | 109 (unchanged) |
+| Footprints / pads | 59 / 259 | 59 / 259 (zero footprint diffs; outline and bbox identical) |
+
+The 10-pair delta between the two census methods is the named
+set of J2/J3 adjacent pad–pad pairs at exactly 0.20000 mm
+(native Collide reports 0.199999) — footprint-intrinsic and
+compliant at the 0.20 floor. `wmain.kicad_pro` is byte-identical
+(SHA-256 `39523b6f…`); board after this pass SHA-256
+`0e75d191…` (commit `50b1d71b0`).
+
+### Codex consultations (PO instruction 2026-12-04)
+
+Two consultations were held and are recorded in
+`.issue308-runtime/mainpass/codex-consult-1.txt` /
+`codex-consult-2.txt` (briefs alongside). **#1 (before routing;
+24,922 tokens)** advised: additive first, then a targeted
+reweave at the same stage (a reweave closing at a coarser floor
+beats an additive solution at a finer one); reserve MUX_EN1's
+layer transition before committing GND via pockets; regions
+defined before routing from the pad row + escape channel, with
+the full weave band held in reserve; LED stages 0.10 → 0.075
+with neck-width arithmetic, body hauls at 0.20; SROW bridge
+first, then feeder+via, with a same-footprint reroute of the
+blocking track before escalating; acceptance by geometry diff,
+not counts. **Followed** in structure and order throughout.
+**#2 (at the FIELD/SROW impasses; 8,745 tokens)** advised: Q1 —
+try a bounded fanout reweave under D-057 (assessed; the binding
+walls are the land-pattern pads — no compliant lane opens);
+treat a smaller via as a separate fabrication decision needing
+PO approval (checked as evidence only: no legal site even at
+0.45/0.2; not adopted); Q2 — try the SROW west-dive reweave at
+a local 0.10 floor (attempted: the via row exists at 0.10, the
+F.Cu feed to it is sealed — see 8(c)); Q3 — a three-leg rip
+budget for the fan, legs validated complete at 0.20 after
+refill (followed; a fourth leg, MUX_OUT_B, was additionally
+attempted and has no B.Cu/In2 path at 0.20 — recorded under 5).
+
+### Fabrication readiness — Main
+
+**The Main board is NOT fabrication-ready.** Four unconnected
+items remain (MUX_EN1, LED_DRV_L, LED_DRV_R, GND U1.14/16
+island), each with obstruction evidence and a measured minimum
+placement change above, held for PO decision under D-067.
+The J3 fan region is complete at its adopted 0.15 mm floor;
+all other Main regions are unchanged from `2eb00daa1`. The Wing
+boards were not touched by this pass; their readiness
+statements are unchanged.
