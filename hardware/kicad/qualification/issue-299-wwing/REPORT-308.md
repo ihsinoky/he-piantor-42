@@ -234,3 +234,205 @@ No other schematic differences.
    re-derivation proceed on the D-065 geometry in a separate phase;
    board orders remain a separate PO gate. Nothing in this report
    authorises fabrication of the committed board files.
+
+---
+
+## Addendum — routing completion pass (2026-12-04)
+
+This addendum records the routing-completion pass over the three boards
+committed above. Geometry, placement and schematics were not touched;
+pad census re-run on every board at the end: **0 unsanctioned
+differences** on all three, and every `*.kicad_pro` hash-verified
+unchanged after the final saves.
+
+Validation standard used throughout: KiCad DRC on a rules-patched copy
+(copper clearance 0.20 / hole 0.25 / edge 0.50 mm, exact geometry) plus
+an independent shapely exact-geometry checker; every added segment was
+validated at those values before being applied. Clearance items are
+attributed against the corresponding **base board** (the pre-redesign
+originals): a clearance item is *inherited* when both copper objects
+exist verbatim in the base board, *introduced* otherwise.
+
+**Cross-board finding that frames all three results:** the base boards
+themselves are saturated with sub-0.20 clearances (base strict-DRC
+clearance counts: Main 502, 17L ~500, 17R ~501 — the base designs were
+routed against 0.10/0.15 mm rules). A literal whole-board zero at the
+0.20 standard is therefore unattainable without re-routing preserved
+base copper wholesale. The achievable and verified target, applied
+below, is: connectivity driven down as far as the committed geometry
+admits at exact 0.20, and **zero introduced clearance items** for all
+copper added in this pass (17R exception: see its note).
+
+### Main (commits `a04ef8688`, `9d2e76b28`)
+
+| Metric | At redesign commit | Final |
+|---|---|---|
+| DRC native / strict violations | 695 / 696 | 743 / 742 |
+| Unconnected items | 66 | **11** |
+| Strict clearance items | 502 | 502 (**501 inherited, 0 introduced**) |
+| Hole-clearance items (vs base 95) | — | **51** |
+
+(Native totals rose because restoring base-verbatim GND copper
+re-exposed base-class silk/dangling items; the strict ruleset is the
+comparable one, and its clearance class is fully inherited.)
+
+Work: ripped GND copper restored verbatim from the base board
+(45 tracks / 25 vias, each exact-validated); 18 plane stitches closed
+all but one GND island in the body; the module-field escapes for
+MUX_A0/A1/A2, MUX_EN0 and LED_DRV were restored verbatim from the base
+field routing; the eight MUX/LED hauls between U1/J2/J3 were completed
+with hand-placed fan escapes (the 0.5 mm-pitch connector fans admit no
+Ø0.6 via on the escape side at 0.20 clearance — escapes run as on-axis
+tracks or housing-side dives, following the base design's own pattern)
+plus exact-validated A* hauls. J3.13's GND stub is plane-connected.
+
+Named residuals (each measured; closing any of them requires
+re-routing base-verbatim copper or violating the 0.20 standard):
+
+- **GND, U1.14/U1.16 island** — also unconnected in the base board
+  (its only 2 unconnected items). Every exit is fenced by the
+  VBAT_SENSE/USB field fanout at 0.05-class density. The module has
+  five other connected GND pads (U1.7/18/21/23/24).
+- **GND, J3 pins 3/5/7/11 bundle stubs** — after the signal hauls, the
+  F.Cu braid seals every via pocket at 0.20 (measured residual windows
+  0.01 mm; via clearances 0.53–0.57 against the two diagonals that
+  bound the only ≥1.17 mm gap). Pin 13 is connected. Unblocking note:
+  place the bundle GND vias before the signal hauls in a future pass,
+  or move the HALL_3V3 In2 diagonal.
+- **MUX_EN1 — 3 clusters** (U1 field cluster; J3.8 stub; RPD3.1). Its
+  base-verbatim field exit threads the north fence at 0.103–0.180 mm
+  (inherited-class spacings) and is crossed at 0.000 by two verified
+  hauls (MUX_A2's B vertical, MUX_EN0's B diagonal); every rework
+  pocket was measured empty at 0.20 (via would need y ≥ 118.175 and
+  ≤ 118.0 simultaneously; In2 jogs hit the CVCC1 pad row; the southern
+  detour hits RESET_N/SYS_3V3/ADC_B/PAD_EN copper). J3.8's stub is
+  additionally braid-sealed by MUX_OUT_A's approach.
+- **LED_DRV_L / LED_DRV_R — 2 clusters each** (U1.55 / U1.63 pads
+  open). These nets have no base precedent (sanctioned schematic delta
+  in this redesign). No Ø0.6 via site exists inside the module pad
+  grid; all F exits are sealed by base field copper (PAD_SCL maze,
+  RESET_N/VBAT_SENSE/MUX_EN1 walls, USB_DP/DM knot) — measured gaps
+  0.038–0.141 mm against the 0.525 mm a legal passage needs.
+- **DLED_L.2 / DLED_R.2 stitch edge residuals** — 0.423/0.471 mm and
+  0.012/0.234 mm against the 0.50 edge rule. Forced by the committed
+  outline: DLED_R.2's pad is itself clipped by the outline (dist-to-
+  edge 0.000); the whole LED row sits inside the 0.50 edge band by
+  placement. Copper-edge class: 96 items vs base 17 (outline-driven).
+- **VBAT_SENSE ↔ RLED.1 `shorting_items` (1)** — a placement-geometry
+  overlap inherited from the redesign commit, recorded in the main
+  body of this report; this pass's LED_DRV haul validates clean
+  against both parties and does not touch the VBAT_SENSE track.
+- The **501 inherited clearance items** (base-verbatim pairs),
+  including two module-field pairs at 0.041/0.042 mm that violate even
+  the field rule area's 0.05 by ~0.01, and the MUX_A1 staircase pairs
+  at 0.095–0.149 mm.
+
+**Fabrication-ready: NO.** Eleven unconnected items remain across
+four nets (two redundant-GND groups, MUX_EN1, LED_DRV_L, LED_DRV_R —
+the latter three are functional opens), on top of the inherited
+base-design violation population. The board must not be fabricated
+until the named opens are dispositioned by a further pass (rip and
+rework of base field copper under a PO decision) or a design change.
+
+### Wing 17L (commit `a7f138c16`)
+
+| Metric | At redesign commit | Final |
+|---|---|---|
+| DRC native / strict violations | 73 / 307 (post zone-fix) | 72 / 304 |
+| Unconnected items | 69 | **56** |
+| Strict clearance items | 207 | 205 (**all inherited, 0 introduced**) |
+| GND clusters (pad-level census) | 22 | **9** |
+
+Work: GND island stitches placed on **B.Cu** (the wing's sensor,
+capacitor and connector pads are back-side; F-layer stitches cannot
+touch them — the first stitch attempt failed for exactly this
+reason), windowed A* hauls in the mid-body, and a rip of the
+H_C3_RAW B.Cu vertical at x≈159: that single track sealed the whole
+east strip, so its y 70–97 span was moved to an F.Cu bridge (two vias;
+H_C3_RAW verified still connected), which also let the B GND fill
+merge the J_WING/TP fragment into one island.
+
+Named residuals:
+
+- **GND — 8 islands**: the J_WING/TP island (J_WING.2/4/8/10/12/14 +
+  TP_W_GND/A/B/C, internally connected, missing only the tie west);
+  U_HC1.2/.5; U_HC6.2/.5; C_MUX_B.2+C_MUX_C.2; U_MUX_A/B/C.14;
+  C_MUX_A.2. The east strip is saturated at the 0.20 standard on
+  **both** layers — measured: a B exit at y=81 crosses H_C0_RAW,
+  MUX_A0, MUX_OUT_A, H_B2_RAW at 0.000; an F hop crosses MUX_A0/A1/A2
+  F tracks at 0.000 and MUX_OUT_C/H_C6_RAW further west; the raster
+  router reports 40/40 clusters unreachable in the strip window even
+  at 0.05 mm grid. U_HC1's pocket is fenced on every B exit by the
+  H_C3/H_C5 tracks (0.000) and on F by U_HC1.3 and the H_C6 via
+  (0.000/0.106).
+- **HALL_3V3 — 16 pad islands** (HC column x≈133 and the strip):
+  bare B-side pads whose F-pour pockets are sealed by the same
+  routing field; the raster router cannot start on them at
+  0.20 inflation.
+- **11 H_*_RAW nets** are unrouted pad-to-pad spans (sensor pin 4 ↔
+  MUX pin, up to 103 mm, no copper at all in the redesign). Endpoint
+  escapes measured blocked: MUX-end west stub crosses U_MUX_A.5/.6
+  pads at 0.000 (0.5-pitch pin field); sensor-end east stub crosses
+  a GND track at 0.000.
+- **MUX_A0/A1/A2, MUX_OUT_A/B/C** — J_WING pads open: the fan is
+  sealed east by the H_C5_RAW B vertical (x=161.21) and west by the
+  strip field; no Ø0.6 via fits the 0.5-pitch fan at 0.20.
+- **WING_EN — 7 pad islands** (U_HC1.3, U_HC5.3, U_HC6.3,
+  U_MUX_A/B/C.2, J_WING.7), same strip/pin-field causes.
+
+**Fabrication-ready: NO.** Functional nets are open (H_* sensor
+signals, HALL_3V3 sensor feeds, MUX links, WING_EN). The wing cannot
+be fabricated in this state; closing the residuals requires
+re-routing the strip and sensor fields at the 0.20 standard — a
+layout-level rework, not a completion pass.
+
+### Wing 17R (commit `07f4b43c8`)
+
+| Metric | At redesign commit | Final |
+|---|---|---|
+| DRC native / strict violations | 146 / 597 (post zone-fix) | 146 / 596 |
+| Unconnected items | 56 | **51** |
+| Strict clearance items | 416 | 416 (228 inherited, **188 introduced**) |
+| GND clusters | 18 | **13** |
+
+Work: a windowed A* haul over the HC sensor column (28 items,
+exact-validated, 0 bad) closed five GND islands; one HALL_3V3 seed
+via was placed inside the F pour at (60.0, 80.0) (validated clean;
+the column's HALL pads remain raster-sealed at their pin fields).
+
+Named residuals:
+
+- **GND — 12 islands**, the west-strip set (J_WING/TP/MUX/C_MUX,
+  saturated as on 17L), U_HC6, and the C_HB3/C_HC3-area island.
+- **HALL_3V3 — 18 pad islands** (strip + HC column pin fields).
+- **H_A4/A5/A6** (U_MUX_A.12/.11/.10) and **H_C0_RAW** escapes,
+  whose band crossings conflict in one corridor (x≈57.8, y 63–71);
+  **MUX_A1 and MUX_A2 — 5 clusters each** (TP_W_A1, J_WING.5,
+  U_MUX_B.16, U_MUX_C.16 islands et al.); **WING_EN — 2 islands**.
+- **The 188 introduced clearance items** are the previous pass's
+  strip stitches and feeds (GND 63, HALL_3V3 58, WING_EN 37,
+  H_* weaves; exact clearances 0.10–0.20). They survive this pass
+  as a named residual class: the copper added by this pass was
+  exact-validated and contributes none of them (attribution diff
+  against the zone-fix census shows no new item inside this pass's
+  work windows; run-to-run attribution noise is ±3 from fill
+  reflows), and re-weaving the strip stitches is blocked by the
+  same two-layer saturation documented for 17L — ripping them
+  would trade clearance items for lost connectivity without a
+  legal re-route.
+
+**Fabrication-ready: NO**, for the same reasons as 17L, plus the
+introduced clearance population in the strip.
+
+### Closing note
+
+Main is the closest to complete: its remaining opens are four
+named items, three of which (MUX_EN1, LED_DRV_L, LED_DRV_R) share
+one root cause — the module field's north-fence / west-maze region
+is saturated at the 0.20 standard by base-verbatim copper. A future
+pass that is authorised to rework base field copper (starting with
+the fence row and the PAD_SCL maze) can close all three, and the
+J3 bundle GND vias should be placed before the signal hauls there.
+The wings need a strip-level re-route at 0.20 (or a PO decision to
+accept the base-era 0.10/0.15 spacings in the strip) before their
+residuals can close.
