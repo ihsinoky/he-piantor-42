@@ -178,6 +178,10 @@ Contents of the pass, per the brief:
    arithmetic exactly. If the study meant the general floor,
    the seat would have to rise by 0.65 (within its 3.00..3.49
    bound) — flagged for PO confirmation, not silently resolved.
+   **Confirmation (2026-12-04):** the PO confirmed the
+   local-floor reading as implemented. The seat stays at
+   Z 3.00 and no geometry changes; the alternative reading
+   (general floor, seat +0.65) is closed.
 5. **Shelf band east reach.** Cap extent is |X| 156.68 but the
    band is envelope-clipped to |X| 155.28; the easternmost caps'
    east rim (~1.4 mm) is not covered by the band. The envelope
