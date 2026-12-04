@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""West-field joint session (corridor-reserving re-fanout):
+rip ADC_A / ADC_C / MUX_A2 inside R1, then re-lay in priority order
+BTN -> ADC_B -> ADC_A -> ADC_C -> MUX_A2 on a 0.025 grid world with
+region floors. Each net is xcheck-verified against the board BEFORE it
+is committed; committed copper becomes foreign obstacle for later nets
+(the corridor hold). Aborts without saving on any failure.
+Usage: session_west.py <in> <out>"""
+import sys, time
+import numpy as np
+import pcbnew as p
+from stage_common import compute_terminals, apply_rip
+from gridworld import World, LAYERS, F, IN2, B
+import router as _router
+from router import Router, route_groups, commit, shape_cells
+from xroute import region_floor_fn
+from xcheck import XCheck
+
+MM = 1e6
+CU = [p.F_Cu, p.In1_Cu, p.In2_Cu, p.B_Cu]
+LAYN = {0: 'F', 4: 'In1', 6: 'In2', 2: 'B'}
+SRC, OUT = sys.argv[1], sys.argv[2]
+R1 = (72.9, 119.6, 77.0, 124.7)
+WIN = (69.0, 115.0, 90.0, 130.0)
+RIPNETS = {'ADC_A', 'ADC_C', 'MUX_A2'}
+_router.MARGIN = 0.004
+
+b = p.LoadBoard(SRC)
+terminals, removals, modifications, additions, via_removals = compute_terminals(b, RIPNETS, R1)
+print(f"rip: {len(removals)} tracks, {len(via_removals)} vias, {len(modifications)} mods, "
+      f"{len(additions)} additions, {len(terminals)} terminals", flush=True)
+apply_rip(b, terminals, removals, modifications, additions, via_removals)
+
+t0 = time.time()
+world = World(b, *WIN, cell=0.025)
+print(f"world {world.nx}x{world.ny} built {time.time()-t0:.0f}s", flush=True)
+
+def build_groups(net, width):
+    """Group masks from pads + track components of `net` on the current board."""
+    seeds = []  # list of list[(layer, shape)]
+    for fp in b.GetFootprints():
+        for pad in fp.Pads():
+            if str(pad.GetNetname()) == net:
+                seeds.append([(lay, pad.GetEffectiveShape(lay)) for lay in CU if pad.IsOnLayer(lay)])
+    tracks = [t for t in b.GetTracks() if str(t.GetNetname()) == net]
+    tshapes = []
+    for t in tracks:
+        if t.Type() == p.PCB_VIA_T:
+            tshapes.append([(lay, t.GetEffectiveShape(lay)) for lay in CU])
+        else:
+            tshapes.append([(t.GetLayer(), t.GetEffectiveShape(t.GetLayer()))])
+    par = list(range(len(tshapes)))
+    def find(x):
+        while par[x] != x:
+            par[x] = par[par[x]]
+            x = par[x]
+        return x
+    def shapes_touch(sa, sb):
+        for (la, sha) in sa:
+            for (lb, shb) in sb:
+                if la == lb and sha.Collide(shb, 0):
+                    return True
+        return False
+    for i in range(len(tshapes)):
+        for j in range(i + 1, len(tshapes)):
+            if find(i) != find(j) and shapes_touch(tshapes[i], tshapes[j]):
+                par[find(i)] = find(j)
+    comps = {}
+    for i, ts in enumerate(tshapes):
+        comps.setdefault(find(i), []).extend(ts)
+    seeds.extend(comps.values())
+    # merge seeds that touch (pad into its track component)
+    merged = []
+    for s in seeds:
+        placed = False
+        for m in merged:
+            if shapes_touch(s, m):
+                m.extend(s)
+                placed = True
+                break
+        if not placed:
+            merged.append(list(s))
+    groups = []
+    for s in merged:
+        mask = np.zeros((3, world.ny, world.nx), dtype=bool)
+        for (lay, sh) in s:
+            bb = sh.BBox()
+            if (bb.GetRight() / MM < WIN[0] or bb.GetLeft() / MM > WIN[2]
+                    or bb.GetBottom() / MM < WIN[1] or bb.GetTop() / MM > WIN[3]):
+                continue
+            li = LAYERS.index(lay)
+            for (j, i) in shape_cells(world, sh, width / 2):
+                mask[li, j, i] = True
+        if mask.any():
+            groups.append(mask)
+    # pads first (root), then larger groups
+    groups.sort(key=lambda m: -int(m.sum()))
+    return groups
+
+PLAN = [('BTN', 0.10), ('ADC_B', 0.10), ('ADC_A', 0.10), ('ADC_C', 0.05), ('MUX_A2', 0.05)]
+xc = XCheck(b)
+for (net, width) in PLAN:
+    t0 = time.time()
+    groups = build_groups(net, width)
+    print(f"{net}: {len(groups)} groups (sizes {[int(g.sum()) for g in groups]})", flush=True)
+    r = Router(world, net, width, region_floor_fn, via_penalty=1.2)
+    res = route_groups(r, groups)
+    if res is None:
+        print(f"{net}: ROUTE FAILED — aborting (no save)")
+        p.SaveBoard(OUT + '.partial', b)
+        sys.exit(1)
+    segments, vias = res
+    spec_segs = [(LAYN[L], x1, y1, x2, y2, width) for (L, x1, y1, x2, y2) in segments]
+    viol = xc.check(net, spec_segs, vias, margin=0.001)
+    if viol:
+        print(f"{net}: XCHECK {len(viol)} violations — aborting (no save)")
+        for v in viol[:12]:
+            print("   ", v)
+        p.SaveBoard(OUT + '.partial', b)
+        sys.exit(1)
+    commit(world, segments, vias, net, width, update_world=True)
+    xc = XCheck(b)  # refresh item list incl. committed copper
+    print(f"{net}: routed {len(segments)} segs {len(vias)} vias, xcheck clean ({time.time()-t0:.0f}s)", flush=True)
+
+zf = p.ZONE_FILLER(b)
+zf.Fill(b.Zones())
+p.SaveBoard(OUT, b)
+print("saved", OUT)
