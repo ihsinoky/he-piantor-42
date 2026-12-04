@@ -1316,7 +1316,9 @@ ripped, and the fan re-solved with MUX_EN1 routed **first**,
 at FAN floors 0.20 then 0.15 (D-067 staging). Result:
 
 - **MUX_EN1 remains sealed.** F.Cu direct fails at both
-  floors in two independent runs (fine and coarse A* grids).
+  floors (coarse-grid run with MUX_EN1 routed first on an
+  empty fan; a fine-grid run likewise produced no MUX_EN1
+  closure before it timed out on later nets).
   Single-via In2 hops fail at all 18 sites tried (69 legal
   via sites exist in the fan box, but no site completes
   pad→via→goal). A two-via hop (apron via → In2 → west via
