@@ -1201,3 +1201,228 @@ The J3 fan region is complete at its adopted 0.15 mm floor;
 all other Main regions are unchanged from `2eb00daa1`. The Wing
 boards were not touched by this pass; their readiness
 statements are unchanged.
+
+
+---
+
+## Errata and proposals — 2026-12-04 (Codex review of the Main completion pass)
+
+A Codex cross-model review of the Main completion pass
+(2026-12-04; report in the PMO goal's hidden files, evidence in
+`.issue308-runtime/review3/`) returned 5 CONFIRMED / 4 PARTIAL /
+0 REFUTED on the pass's claims and one material discrepancy the
+pass had not detected. This section records the corrections,
+the fix for the discrepancy, and re-derived proposals for the
+two placement changes the review found unproven. Board state
+after the fix: commit `7cfb3f47f`; `wmain.kicad_pro` unchanged
+(SHA-256 `39523b6f…`).
+
+### E-1. Per-pin via assignment in the J3 fan (corrects addendum item 5)
+
+The addendum's per-pin account of the four J3 GND drop vias was
+misassigned. Measured on the board: the vias at **(109.80,
+90.30)** and **(109.20, 89.11)** are both J3.3's drops — J3.5
+joins J3.3's copper on F.Cu and shares them. The vias at
+**(111.35, 87.00)** and **(110.40, 86.90)** are both J3.7's —
+J3.11 joins J3.7 on F.Cu. The closures themselves are unchanged
+(all four pins connected); only the attribution was wrong.
+
+### E-2. J3.3's governing clearance pair (corrects addendum item 5)
+
+J3.3's tightest introduced pair is **0.1631 mm** (its feeder
+against the MUX_OUT_B via), not the 0.1795 mm stated in the
+addendum. It remains inside the FAN region and above its
+adopted 0.15 mm floor; the pass's compliance conclusion is
+unchanged, the recorded margin was overstated.
+
+### E-3. MUX_OUT_C reroute pair not disclosed in the addendum
+
+The MUX_OUT_C reroute's own F.Cu entry sits **0.1869 mm** from
+the pre-existing GND via at **(112.55, 90.30)**. The pair is
+inside the FAN region and above its 0.15 mm floor, so it is
+legal under the adopted exception — but it is a signal reroute
+consuming the relaxation, and the addendum did not disclose it.
+It is recorded here; work item 1's fix leaves it unchanged
+(verified not worsened).
+
+### E-4. Hole-census definition gap and the drill-to-drill violation (fixed)
+
+The completion pass's hole census counted drill-to-foreign-
+copper pairs only. That definition hid a violation of the
+never-relaxed 0.25 mm hole rule: the pass's new MUX_OUT_A via
+at (106.00, 84.30) sat 0.430116 mm (centres) from the
+pre-existing MUX_OUT_A via at (105.65, 84.05) — both 0.30 mm
+drills, a drill-edge distance of **0.1301 mm** (KiCad
+hole_to_hole count rose 5 → 6).
+
+**Fix (commit `7cfb3f47f`, copper/via rework only):** the
+(106.00, 84.30) via is removed; MUX_OUT_A's In2 run now rejoins
+at the pre-existing via (105.65, 84.05) — In2 track (105.65,
+84.05) → (110.15, 87.50). Verified after the fix:
+
+- Drill-to-drill census over **all** drills, same-net pairs
+  included (script `.issue308-runtime/fix3/drill_census.py`):
+  the pair set returns to exactly the 9 pre-existing baseline
+  pairs of `2eb00daa1`; introduced pairs 0, worsened pairs 0;
+  total hole pairs 92 → 92 against the pre-fix board.
+- KiCad DRC: hole_to_hole items 6 → 5; unconnected stays 4,
+  the same four named opens (MUX_EN1, LED_DRV_L, LED_DRV_R,
+  GND U1.14/16 island); the four J3 GND closures hold.
+- Exact-geometry copper census (completion-pass method): no
+  new introduced pair outside FAN, none below 0.15 inside FAN,
+  none worsened; the E-3 pair (0.1869) is unchanged.
+- No footprint, pad, schematic or placement change;
+  `wmain.kicad_pro` byte-identical.
+
+**Caveat the PO should note:** the end state is *not*
+"every via pair ≥ 0.25 mm board-wide". Nine drill-to-drill
+pairs below 0.25 mm pre-date this pass (identical in
+`2eb00daa1`) and were left untouched as out of scope: four
+coincident duplicate vias (BTN (72.850, 119.350), MUX_A1
+(111.300, 85.500), MUX_EN1 (75.300, 119.350), SYS_3V3
+(80.975, 107.025)); the PAD_SCL stacked pair (106.300,
+100.300)/(106.300, 100.200), centres 0.10 mm; a GND pair at
+(129.543, 127.330)/(129.323, 127.150), drill-edge −0.0157 mm;
+and GND stitching pairs at 0.1319 / 0.1500 / 0.1610 mm
+drill-edge. Any future hole-rule audit must use the
+drill-to-drill definition, not the pass's drill-to-copper one.
+
+### E-5. Census totals are method-dependent (clarifies addendum figures)
+
+The introduced-pair census totals differ by measurement
+method: reviewer's analytic geometry **1,936** total pairs
+(1,916 inherited + 20 introduced); producer's tessellated
+geometry **1,992** (1,972 + 20); KiCad native **2,002**
+(1,982 + 20). The conclusion is identical under all three
+methods: **20 introduced pairs, all inside the FAN region,
+minimum 0.152386 mm, 0 outside FAN, 0 worsened.** Only the
+totals are method-dependent; no addendum figure that rests on
+the introduced set changes.
+
+
+## Proposals — re-derived placement changes (PO decision under D-067)
+
+### P-1. MUX_EN1 (J3.8) — the +0.5 mm J3 shift does not open it, with or without fan rework
+
+The review found the addendum's proposed fix (shift J3 east
+0.5 mm) unproven: with the surrounding copper held fixed, an
+in-memory translation of J3's pads and stub leaves the pocket
+enclosed at the same western limit. The correction pass
+tested the shift **with** the fan rework that would accompany
+it (scratch board, `.issue308-runtime/fix3/j3shift/`): J3
+moved +0.5 mm east (board (114.48, 86.64); pin 8 pad
+(112.951, 86.585) → (113.451, 86.585)), all 71 fan legs
+ripped, and the fan re-solved with MUX_EN1 routed **first**,
+at FAN floors 0.20 then 0.15 (D-067 staging). Result:
+
+- **MUX_EN1 remains sealed.** F.Cu direct fails at both
+  floors in two independent runs (fine and coarse A* grids).
+  Single-via In2 hops fail at all 18 sites tried (69 legal
+  via sites exist in the fan box, but no site completes
+  pad→via→goal). A two-via hop (apron via → In2 → west via
+  → stub end) has **0 legal apron via sites** on the shifted
+  board (scan x[112.2, 113.6] × y[85.2, 88.0]).
+- The rest of the fan does not re-close cleanly either in
+  the re-solve: MUX_OUT_B/C and MUX_A1/A2 close only via
+  In2 hops at 0.15; MUX_A0, HALL_3V3 and all six GND feeders
+  failed to re-close in the coarse-grid run. The shift is
+  not a neutral change even before MUX_EN1 is considered.
+- **Why:** the escape geometry is shift-invariant. J3's pad
+  row (0.499 mm pitch, ≈0.2 mm inter-pad gaps against the
+  0.40 mm channel a w0.10 track needs at the 0.15 floor)
+  moves rigidly with the connector, and the western
+  bottleneck — the stub end (111.978, 86.816) hemmed in by
+  the J3.7 GND drop vias (111.35, 87.00) / (110.40, 86.90) —
+  does not move at all. Shifting J3 only lengthens the leg;
+  a larger east shift has the same geometry and is not
+  expected to open it (argued from the measured invariance,
+  not separately tested).
+
+**Corrected minimum change:** none on the J3 side. The
+bottleneck sits at the driver (western) end of the stub, so
+the minimum placement change that addresses it is there —
+relocating the copper/via cluster around (111.978, 86.816)
+or re-fanning MUX_EN1 from its driver — a fan redesign item
+for the next Main respin, recorded here as a PO decision
+under D-067; no landing verification is claimed for it.
+FFC note (moot, for the record): the +0.5 mm shift would
+have taken the right FFC span from 20.87 mm to ≈21.37 mm,
+still inside the 25 mm standard FFC, with the mating offset
+absorbed by the FFC's slack. Scratch evidence:
+`.issue308-runtime/fix3/` (`j3shift.py`,
+`j3shift_route*.py`, `j3shift_en1hop.py`,
+`j3shift-results.json`).
+
+
+### P-2. GND U1.14/16 island — copper-only disproven; minimum placement change is at module level
+
+The review refuted the addendum's proposed fix (move MUX_A2's
+B.Cu via at (74.525, 125.875) ≥ 0.45 mm south): the landing at
+(74.525, 126.325) overlaps ADC_C (signed clearance −0.325 mm)
+and sits 0.025 mm from PAD_SCL. The correction pass attacked
+the island with the full staged-relaxation method (D-067;
+FIELD/SROW regions, floors 0.20 → 0.15 → 0.10 → 0.05). The
+island-closing configuration (d) of the addendum (VBAT_SENSE
+staircase + dive via ripped, VBAT_SENSE rejoined on B.Cu,
+F.Cu island bridge added; producer scratch
+`.issue308-runtime/mainpass/srow3/`) closes the island with a
+clean census but breaks MUX_A2, whose B.Cu vertical the new
+VBAT link crosses. Every attempt to rejoin MUX_A2 failed:
+
+1. **B.Cu direct rejoin** (via (74.525, 125.875) → surviving
+   diagonal): sealed at every floor 0.20/0.15/0.10/0.05. The
+   VBAT_SENSE B.Cu chain (tail + link) and ADC_C form a
+   continuous barrier; the only slot, between the VBAT tail
+   diagonal and the MUX_A2 diagonal, has a 0.075 mm copper gap
+   — a w0.05 rejoin track would need a floor ≤ 0.0125 mm.
+2. **Via-hop rejoin**: a scan of via sites over
+   x[72.8, 76.0] × y[123.2, 125.6] found **0 legal sites at
+   every floor** — the flat hole rules (0.25 mm, never
+   relaxed) bind, not the copper floor.
+3. **Coordinated reweave**: with the VBAT tail diagonal
+   ripped, the MUX_A2 rejoin closes even at floor 0.20 — but
+   the tail then cannot re-route at any floor (the slot
+   carries exactly one diagonal). Forcing the tail into a
+   western hug fails its second leg at 0.20 and 0.15.
+4. **In2-link variant**: carry the VBAT link on In2 around
+   the vertical. The B.Cu→In2 transition at the tail end
+   (74.40, 125.00) has drill clearance 0.08 mm to the U1.15
+   pad corner (needs 0.25); every dive site east of the
+   vertical is illegal — a scan of
+   x[75.85, 76.95] × y[125.55, 126.15] found 0 legal sites
+   (VBUS B.Cu fan (75.10, 125.70) → (78.70, 126.00), the
+   VBAT_SENSE F.Cu w0.3 band, and the ADC_C horizontal
+   enclose the slot; the slot is 0.8 mm tall against the
+   0.25 + 0.30 + 0.25 mm a via needs).
+5. **Dive-via relocation east** along VBAT_SENSE's own F.Cu
+   run: (77.35, 125.00) fails hole-to-copper at 0.211 mm vs
+   ANT_LINK, and no site on x[77.35, 78.85] at y = 125.00 is
+   legal.
+6. **Relocating MUX_A2's via itself**: (73.70, 124.00) fails
+   against a RESET_N track (clearance 0.011 mm) and the
+   U1.10 pad corner (drill 0.175 mm); (73.75, 124.95)
+   overlaps the U1.12 (VBUS) pad (clearance 0.000). A wide
+   scan of the whole field (x[72, 78] × y[122.5, 127.5],
+   floor 0.05) finds legal MUX_A2 via sites **only in the
+   south margin at y ≥ 126.9** — south of the PAD_SCL,
+   ADC_C and MUX_A1 barriers, unusable for the rejoin.
+
+**Conclusion:** no copper-only change and no single-via
+relocation closes the island. The knot is anchored by U1's
+pad field (U1.9–U1.16 fanout) and the VBAT_SENSE / ADC_C
+copper it spawns; every via landing within reach is killed
+by a named neighbour (U1.15 pad corner 0.08, U1.12 pad 0.000,
+U1.10 pad corner 0.175, RESET_N 0.011, ANT_LINK 0.211, VBUS
+fan / ADC_C horizontal slot arithmetic). The corrected
+minimum placement change is therefore at module level — a
+shift of U1 itself (one pad pitch, 0.65 mm, east is the
+direction with room) with a full re-fanout — which is a Main
+respin item, not a patch. It is recorded here as a PO
+decision under D-067; it was not attempted in this pass, and
+no landing verification is claimed for it. Confidence: high
+that nothing smaller suffices (six independent machine-
+checked attempts); the U1 shift itself is unscoped beyond
+this note. Scratch evidence: `.issue308-runtime/fix3/`
+(`srow_rejoin.py`, `srow_coord.py`, `srow_coord2.py`,
+`srow_e.py`, `dive_scan2.py`, `via_scan_wide.py`,
+`srow7_*`).
