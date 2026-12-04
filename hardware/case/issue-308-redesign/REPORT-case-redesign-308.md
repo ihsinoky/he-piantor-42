@@ -228,3 +228,123 @@ Renders: `renders/render-top.png` (top view),
 `renders/render-section-usb.png` (section at Y −40 through the
 pocket), `renders/render-section-centre.png` (section at X 0:
 bay, cells, hinge, trackpad island) — all visually checked.
+
+## Errata — 2026-12-04 (Codex cross-model review)
+
+Appended after a cross-model review of this pass (Codex,
+commit-then-reveal: blind measurement first, adjudication
+second; review report
+`case-redesign-308-codex-review-2026-12-04.md` in the PMO
+records, evidence in `.issue308-runtime/review-case/`). The
+review found the case geometry sound — the confirmed items are
+listed at the end of this section — but several values in the
+account above overstate or misdescribe the built parts. The
+original text is preserved as written; the corrections below
+supersede it where they conflict. No geometry or code changed.
+
+1. **Wing edge → inner wall is 0.949 mm as built, not 0.99.**
+   The 0.99 figure (0.992883 measured) is the offset against
+   the raw `env_outline.buffer(-2.0)` envelope. Reproducing the
+   build's 0.05 mm envelope simplification before the offset
+   yields 0.949133 at the same limiting points (R: board
+   (56.324, 49.059) → tray (57.137, 49.549) at Z 5.30).
+2. **Plate holes: "0 open sides" holds only under this pass's
+   probe definitions.** Under `verify_case308.py`'s own metrics
+   everything reproduces exactly (0/84 midpoint probes outside;
+   coverage 0.889 and frame 0.55, both at R15/L15; the coverage
+   square is correctly in the rotated ±11° frame). Physically,
+   however, each plate has only 9 enclosed through-holes (8 at
+   keys); **13 of the 21 key cutouts per plate are edge-open at
+   corners** — the cutout boundary meets the plate exterior at
+   the corners listed below, so plate material does not fully
+   surround those corner holes (any-direction frame = 0
+   there). The four midpoint probes never sample the corners.
+   Signs are local X/Y for the right plate, with local X signs
+   reversed on the left; each listed corner has zero frame:
+
+   | key (each plate) | open corners (right-plate local) |
+   |---|---|
+   | 01 | (+,+), (−,+), (−,−) |
+   | 02, 03 | (+,+), (−,+) |
+   | 04, 19 | (−,+), (−,−) |
+   | 05 | (+,−), (−,−) |
+   | 06, 18 | (+,+), (+,−), (−,+) |
+   | 09 | (−,+) |
+   | 10 | (+,+), (+,−), (−,−) |
+   | 13 | (+,+), (+,−) |
+   | 15 | all four |
+   | 20 | (+,+) |
+
+   On finished material, the cardinal minimum frame is
+   **0.438 mm** (R10/L10, assembly −Y), not 0.55; the 0.55
+   figure is a blank-based centre-distance measure (the STEP
+   rotated-ray equivalent is 0.553 at R15/L15). Among enclosed
+   holes only, the any-direction minimum is 0.657 mm (R16/L16).
+3. **USB opening: the "Z margin 0.04" figure is superseded.**
+   The built east-wall opening is stepped — a step the build
+   script makes but this report did not describe: a W 24.58
+   lower relief (Y −52.29…−27.71, Z 2.50…5.10) plus the
+   W 14.00 upper port (Y −47…−33, Z 5.10…9.05). Y margins are
+   2.52/2.52 (upper) and 7.81/7.81 (lower). At the shell
+   centreline the Z margins are **1.09 mm below / 1.14 mm
+   above** the shell. The claimed 0.04 was arithmetic against
+   the study's nominal opening (3.59 − 3.55), printed by the
+   verifier from fixed dimensions — not a measurement of the
+   built part.
+4. **Shelf trim cost is 8.78k mm³, not 8.83k; hinge clearance
+   corrected.** Rebuilt pre-trim shelf 70,191 mm³, delivered
+   STEP 61,410 mm³ → net loss 8,781 mm³ (isolated trim replay
+   8,779 mm³), Δ48.7 against the figure above. The south
+   extent 36.31 → 19.38 and the inner-column cut are as
+   reported. "Clear at 0–94.5°" does not hold exactly: at the
+   −94.5° stop pose there is a 0.0008 mm³ common with
+   shell-central on the designated stop post — that is the
+   by-design stop contact this report says is preserved (it
+   displays as 0.00 at two decimals). Beyond the stop, small
+   off-stop overlaps exist at intermediate poses the producer
+   pose set missed: max 0.048 mm³ vs shell (e.g. −16.5°),
+   max 0.189 mm³ vs each tray (−37.5°), and 0.0022 mm³
+   off-stop vs shell wings at −94.4° — all below the
+   verifier's 0.5 mm³ reporting threshold.
+5. **SW1 reservation: deficit attribution corrected.** The
+   194/215 mm³ figure itself reproduces (194.126 / 214.885 on
+   the verifier's band). But of the 22.410 mm³ missing from
+   the true 2.0 mm field, **71% (15.934 mm³) is the trackpad
+   rabbet in the disc's west / predominantly southwest area**,
+   and **29% (6.476 mm³) is a south cap beyond the shell edge
+   (Y > 69.700)** — not the disc's NE rim as stated in the
+   Open inputs section. That section also cites the rabbet
+   centre as (0, 44); the build places it at **(0, 48)**.
+6. **Pocket floor: clearance under the EZmate housing is
+   2.20 mm, not 1.55.** The local floor top Z 0.000 under the
+   Fly board and the general floor at −0.650 are as reported,
+   and the PO-confirmed local-floor datum (seat Z 3.00)
+   stands. However, the cavity cut removes the local floor
+   block through X 153.50, so at the EZmate housing centre
+   (152.720, −40.000) the floor is at −0.650, giving
+   **2.200 mm** from floor to housing bottom — not the
+   1.550 mm the study's arithmetic implies for that point.
+   Conflict 4's statement that the implementation "preserves
+   the study's arithmetic exactly" therefore holds for the
+   board seat, not below the housing.
+
+Confirmed by the review, as reported above: the extraction
+values (Main 3057.78 mm², Wing 8028.09 mm², rotation exactly
+−11.00°); max Z = 22.00; zero interference (all 27 board×part
+and 36 part×part Boolean commons = 0 mm³; outline gaps
+Main↔Wing R 8.14 / L 7.44, Wing↔Wing 45.22); FFC spans
+20.87 / 18.52 mm with clear swept corridors (the full
+untrimmed r4.5 corridors also clear all 9 parts); the USB
+pocket's Fly envelopes at 0.00 mm³ vs tray with the board
+seated at Z 3.000, shell top → plate underside 1.49 mm, and
+Wing-R → Fly gap 1.91 mm; EZmate route S 214.9 mm centreline
+(+15% = 247.1 < 300 mm cable) with the moulded notch as
+built and route capsules clearing all nine parts; the three
+LED discs feature-free with full material (56.5 mm³ at the
+true 2.000 mm thickness — the 53.7 figure above is the same
+material on a 1.9 mm slice); and the shelf's south extent
+and inner-column plateau cut. The review's limits stand as
+noted in its report: physical fit of the mated EZmate plug
+remains unverified, and hinge clearance between sampled
+poses is bounded by the review's additional poses, not
+proven for every intermediate angle.
