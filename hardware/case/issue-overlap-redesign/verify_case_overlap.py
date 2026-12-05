@@ -129,11 +129,37 @@ def spoly(pts, tol=0.02):
 MAIN = spoly(INP["main_outline"])
 WING_R = spoly(INP["wing_r_outline"])
 WING_L = spoly(INP["wing_l_outline"])
-_isl = Point(*PAD_C0).buffer(23.5, resolution=96)
-ENV0 = unary_union([MAIN, WING_R, WING_L, _isl]) \
-    .buffer(3.2, join_style=2, mitre_limit=3.0)
-ENV = ENV0.union(sbox(ENV0.bounds[0], FLUSH_Y, ENV0.bounds[2], 10.0))
+# Envelope recipe identical to build_case_overlap.py (PO
+# 2026-12-05): straight-segment hexagon + R 3.0 corner fillets.
+ENV_HEX = [(-145.86, FLUSH_Y), (143.55, FLUSH_Y), (143.55, 26.0),
+           (52.0, 74.70), (-52.0, 74.70), (-145.86, 26.0)]
+ENV_R = 3.0
+ENV = Polygon(ENV_HEX).buffer(-ENV_R, join_style=1) \
+    .buffer(ENV_R, join_style=1)
+if isinstance(ENV, MultiPolygon):
+    ENV = max(ENV.geoms, key=lambda g: g.area)
 ENV_IN = ENV.buffer(-2.0)
+
+def env_north_min(x0, x1):
+    """Expected min Y of envelope-clipped material in the
+    column [x0, x1]: FLUSH_Y on the straight run; on the R3
+    corner arcs (centres at (bounds0+R, FLUSH_Y+R) and
+    (bounds2-R, FLUSH_Y+R)) the arc's Y at the column point
+    closest to the straight run."""
+    lo, hi = ENV.bounds[0], ENV.bounds[2]
+    def arc_y(x, cx):
+        return (FLUSH_Y + ENV_R) - math.sqrt(
+            max(0.0, ENV_R ** 2 - (x - cx) ** 2))
+    best = 9e9
+    for x in np.arange(x0, x1 + 1e-6, 0.25):
+        if x < lo + ENV_R:
+            y = arc_y(x, lo + ENV_R)
+        elif x > hi - ENV_R:
+            y = arc_y(x, hi - ENV_R)
+        else:
+            y = FLUSH_Y
+        best = min(best, y)
+    return best
 
 NAMES = ["tray-left", "tray-right", "centre-infill", "shell-central",
          "north-shelf", "plate-left", "plate-right", "latch-slider",
@@ -181,11 +207,15 @@ for x in np.arange(ENV.bounds[0] + 1.0, ENV.bounds[2] - 0.5, 2.0):
         bad.append((round(float(x), 1), "empty"))
         continue
     ymin = bb6(col)[1]
-    if abs(ymin - FLUSH_Y) > 0.06:
+    # flush line on the straight run; R3 arc profile in the
+    # corner columns (the PO's corner radius leaves the line
+    # there by design)
+    if abs(ymin - env_north_min(x - 1.0, x + 1.0)) > 0.06:
         bad.append((round(float(x), 1), round(float(ymin), 2)))
 check("north flush full width (trays)", not bad,
       f"bad columns: {bad[:6]}{'...' if len(bad) > 6 else ''} "
-      f"count {len(bad)}")
+      f"count {len(bad)} (straight run FLUSH_Y, R3 arcs at "
+      f"the corners)")
 # shelf plateau north edge: shelf plan north extent per column
 sh = P["north-shelf"]
 bad2 = []
@@ -194,22 +224,29 @@ for x in np.arange(-140.0, 140.0, 4.0):
     if vol(col) < 1.0:
         continue
     ymin = bb6(col)[1]
-    if abs(ymin - FLUSH_Y) > 0.06:
+    if abs(ymin - env_north_min(x - 2.0, x + 2.0)) > 0.06:
         bad2.append((round(float(x), 1), round(float(ymin), 2)))
 check("north flush full width (shelf plateaus)", not bad2,
       f"bad columns: {bad2[:6]} count {len(bad2)}")
 
 # ---------------------------------------------------------- rim
 rim_min = 9e9
-for wing in (WING_R, WING_L):
+rim_at = None
+for bname, wing in (("WingR", WING_R), ("WingL", WING_L),
+                    ("Main", MAIN)):
     coords = list(wing.exterior.coords)
     for i in range(len(coords) - 1):
         seg = LineString([coords[i], coords[i + 1]])
         for t in np.linspace(0, 1, max(2, int(seg.length / 1.0))):
             pt = seg.interpolate(t, normalized=True)
-            rim_min = min(rim_min, pt.distance(ENV_IN.boundary))
-check("Wing->inner-wall rim >= 1.00", rim_min >= 1.00,
-      f"min rim {rim_min:.3f} mm (design 1.20)")
+            d = pt.distance(ENV_IN.boundary)
+            if d < rim_min:
+                rim_min, rim_at = d, (bname, round(pt.x, 2),
+                                       round(pt.y, 2))
+check("board->inner-wall rim >= 1.00 (all boards)",
+      rim_min >= 1.00,
+      f"min rim {rim_min:.3f} mm at {rim_at} (fitted-envelope "
+      f"design value 1.39 at the Wing-R east tip)")
 
 # ---------------------------------------------------------- plates
 def rot_sq_pts(cx, cy, half, deg):

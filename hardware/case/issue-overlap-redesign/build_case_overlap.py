@@ -12,14 +12,23 @@ JINT bands; Main rides 1.30 mm above the Wing plane (Main-over
 step), absorbed by raised Main seats (bosses to 6.00; Wing seats
 stay at 4.70).
 
-Case outline: uniform +3.2 mitre offset of the union of the
-FINAL board outlines (straight-segment polygons) + the D-053
-trackpad island disc, unioned with a full-width north fill so
-the north face is flush (FLUSH_Y -64.37) across the FULL width
-(audit row 4 fix: the fill is part of the envelope itself, so
-no later clip can eat it). Inner wall = envelope - 2.0, so the
-Wing->wall rim is 1.20 mm by construction (audit row 8 fix;
-verified by measurement).
+Case outline (PO instruction 2026-12-05, superseding the
+tracing recipe of the first overlap build): a simple closed
+shape of straight segments with ONE corner radius (R 3.0) at
+every corner, fitted around the board set instead of tracing
+the boards' steps. The north edge is the single flush line
+FLUSH_Y -64.37 across the full width (audit row 4 intent
+unchanged: the flush line is the envelope's own north edge,
+so no later clip can eat it); the east/west sides are
+verticals at the tracing build's X extremes; the south edge
+is one straight line at the island disc's offset reach,
+spanning the centre as the shallow trapezoid front of the
+trackpad/SW1 area; two diagonals join the verticals to the
+south edge. Inner wall = envelope - 2.0. Measured on the
+board set: board->envelope >= 3.39, board->inner-wall rim
+>= 1.39 (REPORT-case-outline-straight.md). The tracing build
+(uniform +3.2 mitre offset of boards + island, unioned with
+the north fill) is recorded in REPORT-case-redesign-overlap.md.
 
 Carried from Stage B / the 308 build unchanged, because the
 centre bay did not move: bay walls / fins / tongues, the shelf
@@ -92,14 +101,20 @@ WING_R = spoly(INP["wing_r_outline"])
 WING_L = spoly(INP["wing_l_outline"])
 PAD_C0 = (0.0, 48.0)
 
-# Envelope: uniform +3.2 mitre offset of boards + island disc,
-# unioned with the full-width north fill (flush by construction).
-_isl = Point(*PAD_C0).buffer(23.5, resolution=96)
-ENV0 = unary_union([MAIN, WING_R, WING_L, _isl]) \
-    .buffer(3.2, join_style=2, mitre_limit=3.0)
-ENV = ENV0.union(sbox(ENV0.bounds[0], FLUSH_Y, ENV0.bounds[2], 10.0))
-ENV = spoly(list(ENV.exterior.coords), 0.05) \
-    if isinstance(ENV, Polygon) else ENV
+# Envelope (PO 2026-12-05): straight segments + one corner
+# radius R 3.0, fitted around the board set (see header). The
+# hexagon's X extremes and south reach equal the tracing
+# build's envelope bounds, so the built span is unchanged
+# (289.41 x 139.07); the island disc (0,48) r23.5 sits 3.20
+# inside the south edge, the Wing tips 3.39 inside the
+# verticals. Fillets: erode/dilate by R with round joins.
+ENV_HEX = [(-145.86, FLUSH_Y), (143.55, FLUSH_Y), (143.55, 26.0),
+           (52.0, 74.70), (-52.0, 74.70), (-145.86, 26.0)]
+ENV_R = 3.0
+ENV = Polygon(ENV_HEX).buffer(-ENV_R, join_style=1) \
+    .buffer(ENV_R, join_style=1)
+if isinstance(ENV, MultiPolygon):
+    ENV = max(ENV.geoms, key=lambda g: g.area)
 ENV_IN = ENV.buffer(-2.0)
 print(f"ENV span X {ENV.bounds[2]-ENV.bounds[0]:.2f} "
       f"Y {ENV.bounds[3]-ENV.bounds[1]:.2f} "

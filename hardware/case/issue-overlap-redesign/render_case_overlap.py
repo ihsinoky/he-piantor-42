@@ -37,10 +37,16 @@ def spoly(pts, tol=0.02):
 MAIN = spoly(INP["main_outline"])
 WING_R = spoly(INP["wing_r_outline"])
 WING_L = spoly(INP["wing_l_outline"])
-_isl = Point(*PAD_C0).buffer(23.5, resolution=96)
-ENV0 = unary_union([MAIN, WING_R, WING_L, _isl]) \
-    .buffer(3.2, join_style=2, mitre_limit=3.0)
-ENV = ENV0.union(sbox(ENV0.bounds[0], FLUSH_Y, ENV0.bounds[2], 10.0))
+# Envelope recipe identical to build_case_overlap.py (PO
+# 2026-12-05): straight-segment hexagon + R 3.0 corner fillets.
+from shapely.geometry import MultiPolygon
+ENV_HEX = [(-145.86, FLUSH_Y), (143.55, FLUSH_Y), (143.55, 26.0),
+           (52.0, 74.70), (-52.0, 74.70), (-145.86, 26.0)]
+ENV_R = 3.0
+ENV = Polygon(ENV_HEX).buffer(-ENV_R, join_style=1) \
+    .buffer(ENV_R, join_style=1)
+if isinstance(ENV, MultiPolygon):
+    ENV = max(ENV.geoms, key=lambda g: g.area)
 ENV_IN = ENV.buffer(-2.0)
 
 def rot_sq(cx, cy, half, deg):
@@ -125,8 +131,8 @@ ax.annotate("SW1 reserve", (-15.5, 73), color="magenta", ha="center")
 ax.annotate("LED reserves", (0, 6.5), color="magenta", ha="center")
 ax.annotate("USB Fly pocket", (pk["fly_cx"], -56), ha="center", fontsize=9)
 ax.annotate("battery bay / shelf lid", (0, -68.5), ha="center", fontsize=9)
-ax.annotate("north edge flush -64.37 full width", (-100, -68.5),
-            ha="center", fontsize=9)
+ax.annotate("north edge flush -64.37 (straight run, R3 corners)",
+            (-100, -68.5), ha="center", fontsize=9)
 ax.set_aspect("equal"); ax.set_xlim(-152, 152); ax.set_ylim(-74, 88)
 ax.set_title("he-piantor-42 case, overlap board set (D-069) — top view\n"
              "black: case envelope (+ dashed inner wall) | red: Wings | "
