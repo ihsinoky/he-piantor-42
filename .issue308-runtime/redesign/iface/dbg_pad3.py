@@ -1,0 +1,32 @@
+import pcbnew as p
+MM = 1e6
+b = p.LoadBoard("/tmp/wmain-cleanup-backup.kicad_pcb")
+POS = (117.73305, 90.240725)
+LOCAL = (8.255, 2.3)
+WANT_POS = (117.0485, 98.783)
+
+def trial(name, layer, ang):
+    fp = p.FOOTPRINT(b)
+    fp.SetFPID(p.LIB_ID("wmain", "OVERLAP14"))
+    fp.SetReference("JT")
+    fp.SetLayer(layer)
+    fp.SetPosition(p.VECTOR2I(int(POS[0]*MM), int(POS[1]*MM)))
+    fp.SetOrientation(p.EDA_ANGLE(ang, p.DEGREES_T))
+    pad = p.PAD(fp)
+    pad.SetNumber("1")
+    pad.SetShape(p.PAD_SHAPE_RECT)
+    pad.SetAttribute(p.PAD_ATTRIB_SMD)
+    pad.SetSize(p.VECTOR2I(int(0.8*MM), int(4.6*MM)))
+    pad.SetPosition(p.VECTOR2I(int(LOCAL[0]*MM), int(LOCAL[1]*MM)))
+    pad.SetLayerSet(p.LSET([p.B_Cu, p.B_Mask])) if hasattr(p, 'LSET') else pad.SetLayerSet(p.LAYER_SET.B_Cu())
+    fp.Add(pad)
+    b.Add(fp)
+    pos = pad.GetPosition()
+    bb = pad.GetEffectiveShape(p.B_Cu).BBox()
+    print(f"{name}: pad pos ({pos.x/MM:.3f},{pos.y/MM:.3f}) want {WANT_POS} | bbox w {((bb.GetRight()-bb.GetLeft())/MM):.3f} h {((bb.GetBottom()-bb.GetTop())/MM):.3f} (want 4.668 x 1.662) | padorient {pad.GetOrientationDegrees()}")
+    b.Remove(fp)
+
+trial("A B.Cu fp, ang -79", p.B_Cu, -79)
+trial("B F.Cu fp, ang -79", p.F_Cu, -79)
+trial("C B.Cu fp, ang +79", p.B_Cu, 79)
+trial("D F.Cu fp, ang +79", p.F_Cu, 79)
