@@ -129,13 +129,12 @@ def spoly(pts, tol=0.02):
 MAIN = spoly(INP["main_outline"])
 WING_R = spoly(INP["wing_r_outline"])
 WING_L = spoly(INP["wing_l_outline"])
-# Envelope recipe identical to build_case_overlap.py (PO
-# 2026-12-05): straight-segment hexagon + R 3.0 corner fillets.
-ENV_HEX = [(-145.86, FLUSH_Y), (143.55, FLUSH_Y), (143.55, 26.0),
-           (52.0, 74.70), (-52.0, 74.70), (-145.86, 26.0)]
+# Envelope polygon as built (build_case_overlap.py writes it
+# to params.json; the south portion follows the board/key
+# outlines since PO 2026-12-06 P4). ENV_R / FLUSH_Y still
+# govern the north-corner arc expectation below.
 ENV_R = 3.0
-ENV = Polygon(ENV_HEX).buffer(-ENV_R, join_style=1) \
-    .buffer(ENV_R, join_style=1)
+ENV = Polygon(PAR["env_poly"])
 if isinstance(ENV, MultiPolygon):
     ENV = max(ENV.geoms, key=lambda g: g.area)
 ENV_IN = ENV.buffer(-2.0)

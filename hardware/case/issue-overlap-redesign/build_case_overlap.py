@@ -21,12 +21,15 @@ FLUSH_Y -64.37 across the full width (audit row 4 intent
 unchanged: the flush line is the envelope's own north edge,
 so no later clip can eat it); the east/west sides are
 verticals at the tracing build's X extremes; the south edge
-is one straight line at the island disc's offset reach,
-spanning the centre as the shallow trapezoid front of the
-trackpad/SW1 area; two diagonals join the verticals to the
-south edge. Inner wall = envelope - 2.0. Measured on the
+was originally one straight line at the island disc's offset
+reach (shallow trapezoid front) — superseded 2026-12-06
+(P4): the south portion now follows the board/key outlines
+at a +3.2 mitre offset (stepped polygon) with a 3-facet
+tangent front at the island; see REPORT-case-south-margin.md.
+Inner wall = envelope - 2.0. Measured on the
 board set: board->envelope >= 3.39, board->inner-wall rim
->= 1.39 (REPORT-case-outline-straight.md). The tracing build
+>= 1.39 (REPORT-case-outline-straight.md; superseded for the
+south by the south-margin report). The tracing build
 (uniform +3.2 mitre offset of boards + island, unioned with
 the north fill) is recorded in REPORT-case-redesign-overlap.md.
 
@@ -101,17 +104,48 @@ WING_R = spoly(INP["wing_r_outline"])
 WING_L = spoly(INP["wing_l_outline"])
 PAD_C0 = (0.0, 48.0)
 
-# Envelope (PO 2026-12-05): straight segments + one corner
-# radius R 3.0, fitted around the board set (see header). The
-# hexagon's X extremes and south reach equal the tracing
-# build's envelope bounds, so the built span is unchanged
-# (289.41 x 139.07); the island disc (0,48) r23.5 sits 3.20
-# inside the south edge, the Wing tips 3.39 inside the
-# verticals. Fillets: erode/dilate by R with round joins.
+# Envelope (PO 2026-12-05; south portion revised PO
+# 2026-12-06 P4 — see REPORT-case-south-margin.md): straight
+# segments + one corner radius R 3.0 at every corner. The
+# north edge is the single flush line FLUSH_Y -64.37 across
+# the full width and the east/west sides are the tracing
+# build's verticals, both unchanged; the SOUTH portion no
+# longer uses the hexagon diagonals — it follows the board /
+# key outlines at a +3.2 mitre offset (stepped polygon), and
+# the island front is a 3-facet tangent figure (flat at
+# Y 74.70 + two facets tangent to the island disc's offset
+# circle), so the built span is unchanged (289.41 x 139.07)
+# and the island disc sits 3.20 inside the front. Inner wall
+# = envelope - 2.0, so the south rim floor is 1.20 by
+# construction. Fillets: erode/dilate by R with round joins.
 ENV_HEX = [(-145.86, FLUSH_Y), (143.55, FLUSH_Y), (143.55, 26.0),
            (52.0, 74.70), (-52.0, 74.70), (-145.86, 26.0)]
 ENV_R = 3.0
-ENV = Polygon(ENV_HEX).buffer(-ENV_R, join_style=1) \
+from shapely.affinity import rotate as _srot
+def _swpoly(c, ang):
+    p = sbox(c[0] - 7.5, c[1] - 7.5, c[0] + 7.5, c[1] + 7.5)
+    return _srot(p, ang, origin=(c[0], c[1]))
+_U_S = unary_union(
+    [MAIN, WING_R, WING_L,
+     Point(-15.5, 64.5).buffer(6.0, resolution=32)] +
+    [_swpoly(c, -11.0) for c in INP["keys_r"]] +
+    [_swpoly(c, 11.0) for c in INP["keys_l"]])
+_OFF_S = _U_S.buffer(3.2, join_style=2)          # mitre offset
+_th = math.radians(55.0)
+_tx = 26.7 * math.sin(_th)
+_ty = PAD_C0[1] + 26.7 * math.cos(_th)
+_xi = _tx - math.cos(_th) * (74.70 - _ty) / math.sin(_th)
+_ex = _tx + math.cos(_th) * (_ty - 20.0) / math.sin(_th)
+_FRONT = Polygon([(-_xi, 74.70), (_xi, 74.70),
+                  (_ex, 20.0), (-_ex, 20.0)])
+_ENV_RAW = unary_union([
+    Polygon(ENV_HEX).intersection(sbox(-200, -200, 200, 26.0)),
+    _OFF_S.intersection(sbox(-200, 26.0, 200, 200)),
+    _FRONT])
+if isinstance(_ENV_RAW, MultiPolygon):
+    _ENV_RAW = max(_ENV_RAW.geoms, key=lambda g: g.area)
+_ENV_RAW = _ENV_RAW.simplify(0.15, preserve_topology=True)
+ENV = _ENV_RAW.buffer(-ENV_R, join_style=1) \
     .buffer(ENV_R, join_style=1)
 if isinstance(ENV, MultiPolygon):
     ENV = max(ENV.geoms, key=lambda g: g.area)
@@ -908,6 +942,8 @@ for name, s in parts.items():
     bd.export_brep(s, f"{ASM}/{name}.brep")
 print("exported", len(parts), "parts to", OUT)
 json.dump({"env_bounds": [round(v, 3) for v in ENV.bounds],
+           "env_poly": [[round(x, 3), round(y, 3)]
+                        for x, y in ENV.exterior.coords],
            "env_span": [round(ENV.bounds[2] - ENV.bounds[0], 3),
                         round(ENV.bounds[3] - ENV.bounds[1], 3)],
            "cap_extent": CAP_EXTENT,
