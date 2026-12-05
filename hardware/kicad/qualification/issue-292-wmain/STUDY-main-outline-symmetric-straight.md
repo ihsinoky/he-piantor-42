@@ -56,6 +56,23 @@ unmodified; all v2 verification ran on scratch copies
 (`.issue308-runtime/study-scratch/wmain-v2.kicad_pcb`,
 `wwing-17r-v2.kicad_pcb`).
 
+**Installed (2026-12-06, PO approval of v2 in full, incl. V1):**
+installed into `wmain.kicad_pcb` in commit **`f9a284c56`** on this
+branch. Before installing, the study scratch `wmain-v2.kicad_pcb` was
+proven by full geometric diff to differ from the pre-install board by
+exactly the §9 change set (decagon outline; JINT_R footprint +t; six
+GND stubs lengthened; seven added B.Cu segments; zero via changes;
+zero other changes), and that verified file is what was installed.
+Gate on the as-saved board, fresh sessions: connectivity 45/45,
+pad groups identical to baseline; census negatives 89 → 0, sub-0.50 =
+the 28 JINT pads only; containment CROSSING 0 / TOUCHING 0; DRC
+shorting/crossing/unconnected 0; `.kicad_pro` hash unchanged; JINT
+coincidence max 0.000002 mm, cover R 3.942 / L 3.940; symdiff
+0.000000 mm²; all 10 segments ≥ R2 minimums (worst +0.520). Decision
+record: **D-070** (draft, docs/decisions.md). Installed-board render:
+`render-main-outline-decagon.png`. Wing R's +t pose shift is
+assembly-level (V1) and is consumed by the follow-up case pass.
+
 All coordinates are board coordinates (mm). The symmetry axis is
 **x = 100** (forced by the board itself: H1 (100.000, 79.268) and
 J4 (100.000, 90.000) sit on it; H2 (68.107, 134.400) / H3 (131.893,
