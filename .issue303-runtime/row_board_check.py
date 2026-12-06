@@ -2,11 +2,21 @@
 """Issue #303 row-board checker: series topology + geometry on the
 ROUTED pwr-row.kicad_pcb, mirroring board_check.py (bay board).
 
+CORRECTION build (2026-12-07, PO option A): pitch 54.5, board
+176.0 x 15.4. Updated from the first row build (pitch 50.5, board
+170) after the pass-1 review failed the joint geometry. Changes vs
+the first version: outline/centres/slots constants; item 8's end
+zone is now "east of BT3's centre + 20.5" (F1 sits west-shifted on
+the north strip by design); item 9 no longer expects the joint
+lands to overlap -- they now stand on opposite sides of the joint
+fin slot, each 0.25 clear, and the bridge is the pour wrapping the
+slot (neck probes added under item 10).
+
 Loads the board as saved (no refill, no edits) and asserts:
  1. pad->net map equals the Stage 1 topology (schematic unchanged)
  2. series walk J1.2 -> BT1 -> BT2 -> BT3 -> F1 -> J2 -> J1.1 visits
     each cell exactly once; no net touches both terminals of any cell
- 3. outline bbox is exactly 170.0 x 15.4 mm
+ 3. outline bbox is exactly 176.0 x 15.4 mm
  4. cell centres; POSITIVE pads span their +26.00 mm face line;
     NEGATIVE ends: ear pad ends 0.25 clear (east) of the fin slot's
     east edge, and that edge sits 0.50 east of the face line (the
@@ -14,9 +24,11 @@ Loads the board as saved (no refill, no edits) and asserts:
  5. the three fin slots exist in Edge.Cuts at the design coordinates
  6. no footprint pad within 0.2 of a slot rect; no via copper either
  7. tongue strips (N/S long-edge strips): no pad / via inside
- 8. F1 / J1 / J2 pads inside the east end zone (x >= 163.2)
- 9. the facing joint lands overlap into one island per bridge
-10. all four pours carry stored fill; no stored fill inside the slots
+ 8. F1 / J1 / J2 pads inside the east end region (x >= 163.0)
+ 9. joint lands stand on opposite sides of their fin slot, each
+    >= 0.25 clear of it (the bridge is completed by the pour)
+10. all four pours carry stored fill; no stored fill inside the
+    slots; bridge pours DO fill the necks N and S of the joint slots
 11. board file carries the 0.8 mm thickness edit
 """
 import pcbnew
@@ -85,19 +97,19 @@ for d in b.GetDrawings():
         segs.add((p1, p2)); segs.add((p2, p1))
         xs += [p1[0], p2[0]]; ys += [p1[1], p2[1]]
 w, h = max(xs) - min(xs), max(ys) - min(ys)
-check(abs(w - 170.0) < 0.01 and abs(h - 15.4) < 0.01, f"outline {w:.2f} x {h:.2f} mm")
+check(abs(w - 176.0) < 0.01 and abs(h - 15.4) < 0.01, f"outline {w:.2f} x {h:.2f} mm")
 
-SLOTS = {"S1(BT1-)": (6.35, 3.2, 9.00, 12.2),
-         "S2(BT2-)": (56.85, 3.2, 59.50, 12.2),
-         "S3(BT3-)": (107.35, 3.2, 110.00, 12.2)}
+SLOTS = {"S1(BT1-)": (5.35, 3.2, 8.00, 12.2),
+         "S2(BT2-)": (59.85, 3.2, 62.50, 12.2),
+         "S3(BT3-)": (114.35, 3.2, 117.00, 12.2)}
 for name, (x0, y0, x1, y1) in SLOTS.items():
     for side in [((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)),
                  ((x1, y1), (x0, y1)), ((x0, y1), (x0, y0))]:
         check(side in segs, f"slot {name} side {side} in Edge.Cuts")
 
 # cell centres + contact faces (all cells: + east, - west)
-centres = {"BT1": (34.5, 7.7), "BT2": (85.0, 7.7), "BT3": (135.5, 7.7)}
-slot_east = {"BT1": 9.00, "BT2": 59.50, "BT3": 110.00}
+centres = {"BT1": (33.5, 7.7), "BT2": (88.0, 7.7), "BT3": (142.5, 7.7)}
+slot_east = {"BT1": 8.00, "BT2": 62.50, "BT3": 117.00}
 for ref, (cx, cy) in centres.items():
     fp = b.FindFootprintByReference(ref)
     p = fp.GetPosition()
@@ -135,7 +147,7 @@ for (x, y) in vias:
               f"via ({x:.1f},{y:.1f}) copper >=0.2 clear of slot {name}")
 
 # tongue strips on the N/S long edges: no pads / vias inside
-STRIPS = [(0.0, 0.0, 170.0, 0.5), (0.0, 14.9, 170.0, 15.4)]
+STRIPS = [(0.0, 0.0, 176.0, 0.5), (0.0, 14.9, 176.0, 15.4)]
 for (ref, pin), (net, x, y, pw, ph) in pads.items():
     box = (x - pw / 2, y - ph / 2, x + pw / 2, y + ph / 2)
     for r in STRIPS:
@@ -145,21 +157,29 @@ for (x, y) in vias:
         check(not (r[0] - 0.3 < x < r[2] + 0.3 and r[1] - 0.3 < y < r[3] + 0.3),
               f"via ({x:.1f},{y:.1f}) outside tongue strip {r}")
 
-# east end zone: F1 / J1 / J2 pads at x >= 163.2
+# east end region: F1 / J1 / J2 pads at x >= 163.0 (east of BT3's
+# centre + 20.5; F1 is west-shifted onto the north strip by design,
+# clear of BT3's + land in y -- DRC arbitrates the rest)
 for ref in ["F1", "J1", "J2"]:
     for pin in ["1", "2"]:
         net, x, y, pw, ph = pads[(ref, pin)]
-        check(x - pw / 2 >= 163.2 - 0.001,
-              f"{ref}.{pin} pad west edge {x-pw/2:.2f} >= 163.2 (end zone)")
+        check(x - pw / 2 >= 163.0 - 0.001,
+              f"{ref}.{pin} pad west edge {x-pw/2:.2f} >= 163.0 (end region)")
 
-# joint lands overlap into one island per bridge
+# joint lands on opposite sides of the joint fin slot, each 0.25 clear
 def padbox(refpin):
     net, x, y, pw, ph = pads[refpin]
     return (x - pw / 2, y - ph / 2, x + pw / 2, y + ph / 2)
-check(box_overlap(padbox(("BT1", "1")), padbox(("BT2", "2"))),
-      "BRIDGE_N joint lands (BT1.1 / BT2.2) overlap into one island")
-check(box_overlap(padbox(("BT2", "1")), padbox(("BT3", "2"))),
-      "BRIDGE_S joint lands (BT2.1 / BT3.2) overlap into one island")
+joints = [(("BT1", "1"), "S2(BT2-)", ("BT2", "2")),
+          (("BT2", "1"), "S3(BT3-)", ("BT3", "2"))]
+for west_ref, sname, east_ref in joints:
+    sx0, sy0, sx1, sy1 = SLOTS[sname]
+    wb = padbox(west_ref)
+    eb = padbox(east_ref)
+    check(wb[2] <= sx0 - 0.25 + 0.01,
+          f"{west_ref[0]}.1 (+) land east edge {wb[2]:.2f} <= slot {sname} west {sx0:.2f} - 0.25")
+    check(eb[0] >= sx1 + 0.25 - 0.01,
+          f"{east_ref[0]}.2 (-) land west edge {eb[0]:.2f} >= slot {sname} east {sx1:.2f} + 0.25")
 
 zones = {z.GetNetname(): z for z in b.Zones()}
 for name in ["PACK_NEG", "BRIDGE_N", "BRIDGE_S", "PACK_POS_RAW"]:
@@ -182,6 +202,19 @@ for name, r in SLOTS.items():
                          for oi in range(filled.OutlineCount()))
             check(not inside,
                   f"zone {zname} fill clear of slot {name} probe ({pt.x/1e6:.2f},{pt.y/1e6:.2f})")
+
+# bridge pours must fill the necks N and S of their joint slot
+def point_in_fill(zname, px, py):
+    filled = zones[zname].GetFilledPolysList(pcbnew.F_Cu)
+    pt = pcbnew.VECTOR2I(int(px * 1e6), int(py * 1e6))
+    return any(filled.Outline(oi).PointInside(pt)
+               for oi in range(filled.OutlineCount()))
+for zname, sname in [("BRIDGE_N", "S2(BT2-)"), ("BRIDGE_S", "S3(BT3-)")]:
+    sx0, sy0, sx1, sy1 = SLOTS[sname]
+    cx = (sx0 + sx1) / 2
+    for py in (2.6, 12.8):
+        check(point_in_fill(zname, cx, py),
+              f"zone {zname} fills neck at ({cx:.2f},{py:.2f}) beside slot {sname}")
 
 txt = open(PCB).read()
 check("(thickness 0.8)" in txt, "board file carries 0.8 mm thickness")

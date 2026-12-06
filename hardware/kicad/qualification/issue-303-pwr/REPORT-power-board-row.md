@@ -1,6 +1,11 @@
 # Issue #303 — power board row redesign (north-row floor board)
 
 **Status: COMPLETE 2026-12-06. DRAFT — NOT FOR ORDER.**
+**GEOMETRY SUPERSEDED 2026-12-07** by `REPORT-power-board-row-correction.md`:
+the pass-1 review failed this build's joint geometry (pitch 50.5
+vs the 52.0 face datum + fin), and the PO approved a grown pitch
+(54.50, board 176). This report remains the record of the first
+build; its electrical results stand, its positions/envelope do not.
 Branch `power-board-row-redesign` (from `issue-303-pwr` tip `da0d058fb`).
 
 Design basis: `STUDY-main-impact-v6-revision.md` (branch
