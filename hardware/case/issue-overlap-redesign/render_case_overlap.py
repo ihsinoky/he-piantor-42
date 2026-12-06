@@ -131,7 +131,7 @@ ax.annotate("battery bay / shelf lid", (0, -68.5), ha="center", fontsize=9)
 ax.annotate("north edge flush -64.37 (straight run, R3 corners)",
             (-100, -68.5), ha="center", fontsize=9)
 ax.set_aspect("equal"); ax.set_xlim(-152, 152); ax.set_ylim(-74, 88)
-ax.set_title("he-piantor-42 case, overlap board set (D-069) — top view\n"
+ax.set_title("he-piantor-42 case, overlap board set (D-069 + decagon Main / Wing R V1, D-070) — top view\n"
              "black: case envelope (+ dashed inner wall) | red: Wings | "
              "blue: Main | orange: plates | green: bay | brown: JINT bands | "
              "pink: EZmate route")
@@ -207,8 +207,9 @@ def extra_centre(ax):
                            color="tab:green", lw=1.1))
     ax.annotate("AA cell x3 (on power board, top 14.65)", (-58, 16.2),
                 fontsize=8, color="tab:green")
-    # Main board (raised: 6.00/7.20) at X=0
-    ax.add_patch(Rectangle((4.99, 6.00), 66.12, 1.20, fill=False,
+    # Main board (raised: 6.00/7.20) at X=0 — the decagon's
+    # Y extent at the centre (4.734..71.113, D-070)
+    ax.add_patch(Rectangle((4.734, 6.00), 66.379, 1.20, fill=False,
                            color="tab:blue", lw=1.2))
     ax.annotate("Main 6.00/7.20 (raised +1.30)", (30, 4.2), fontsize=8,
                 color="tab:blue")

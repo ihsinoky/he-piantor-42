@@ -108,17 +108,21 @@ PAD_C0 = (0.0, 48.0)
 # 2026-12-06 P4 — see REPORT-case-south-margin.md): straight
 # segments + one corner radius R 3.0 at every corner. The
 # north edge is the single flush line FLUSH_Y -64.37 across
-# the full width and the east/west sides are the tracing
-# build's verticals, both unchanged; the SOUTH portion no
-# longer uses the hexagon diagonals — it follows the board /
-# key outlines at a +3.2 mitre offset (stepped polygon), and
-# the island front is a 3-facet tangent figure (flat at
-# Y 74.70 + two facets tangent to the island disc's offset
-# circle), so the built span is unchanged (289.41 x 139.07)
-# and the island disc sits 3.20 inside the front. Inner wall
-# = envelope - 2.0, so the south rim floor is 1.20 by
-# construction. Fillets: erode/dilate by R with round joins.
-ENV_HEX = [(-145.86, FLUSH_Y), (143.55, FLUSH_Y), (143.55, 26.0),
+# the full width; the SOUTH portion no longer uses the
+# hexagon diagonals — it follows the board / key outlines at
+# a +3.2 mitre offset (stepped polygon), and the island front
+# is a 3-facet tangent figure (flat at Y 74.70 + two facets
+# tangent to the island disc's offset circle), so the island
+# disc sits 3.20 inside the front. Inner wall = envelope -
+# 2.0, so the south rim floor is 1.20 by construction.
+# Fillets: erode/dilate by R with round joins.
+# Decagon follow-up (D-070): the east vertical moves out
+# 143.55 -> 145.86 (= the west vertical's magnitude, so the
+# hex is X-symmetric) because Wing R's pose shifted +2.313
+# east (V1); without the move Wing R's rim collapses. Built
+# span becomes 291.72 x 139.07. The west vertical is
+# unchanged at -145.86.
+ENV_HEX = [(-145.86, FLUSH_Y), (145.86, FLUSH_Y), (145.86, 26.0),
            (52.0, 74.70), (-52.0, 74.70), (-145.86, 26.0)]
 ENV_R = 3.0
 from shapely.affinity import rotate as _srot
@@ -439,12 +443,14 @@ infill = report("centre-infill", infill)
 # PO-confirmed local-floor datum, seat Z 3.00):
 # - Wing-R east edge max X over the pocket span (Y -52.79..-27.21,
 #   the study's 25.58 mm NE-shoulder span kept): measured on the
-#   final outline in extract (132.49). Fly west face is placed
-#   1.96 mm east of it (the study's as-derived gap).
+#   final outline in extract (134.89 after the D-070 V1 shift;
+#   132.49 before it). Fly west face is placed 1.96 mm east of
+#   it (the study's as-derived gap).
 # - Fly 23.57 (Y) x 8.30 (X) x 1.59; USB-C mouth 0.235 proud of
 #   the east face; wall face 0.30 east of the mouth. Result:
-#   wall face 143.29 < ENV max X 143.55 — the pocket fits inside
-#   the as-derived envelope with NO local footprint growth.
+#   wall face 145.68 < ENV max X 145.86 — the pocket fits inside
+#   the envelope with NO local footprint growth (pre-D-070:
+#   143.29 < 143.55, same relation).
 _pk_span = sbox(100.0, -52.79, 200.0, -27.21)
 WING_E = WING_R.intersection(_pk_span).bounds[2]
 FLY_CY = -40.00
@@ -550,15 +556,20 @@ for (_xa, _xb) in [(4.0, 4.3), (8.6, 8.9), (-4.3, -4.0), (-8.9, -8.6)]:
     ENV_PIECES.append(xcyl(_xa, _xb, 1.0 + RUN_CLR))
 infill = report("infill+hinge", infill)
 
-# Wing passage at the east hinge boss: Wing R's west edge (one
-# straight run from (3.83, -30.63) to (15.58, 29.84)) crosses
-# the bay south wall's hinge span at X 9.32..10.90, Y
-# -2.37..-0.37 — exactly the east boss post (8.9..10.9). The
-# wall + post are slotted by the Wing plan from 4.40 (0.30
-# under the board) up to the wall top 15.15, so the board edge
-# passes and can still be dropped in from above (no lintel).
-# The boss keeps its wrap, its south web (Y >= -0.37, above the
-# board) and the post sliver west of the Wing edge. Mirrored
+# Wing passage at the east hinge boss: pre-D-070, Wing R's
+# west edge (one straight run from (3.83, -30.63) to
+# (15.58, 29.84)) crossed the bay south wall's hinge span at
+# X 9.32..10.90, Y -2.37..-0.37 — exactly the east boss post
+# (8.9..10.9) — and the wall + post were slotted by the Wing
+# plan from 4.40 (0.30 under the board) up to the wall top
+# 15.15, so the board edge passed and could still be dropped
+# in from above (no lintel). After the D-070 V1 shift the
+# edge runs from (6.14, -31.08) to (17.90, 29.39) and crosses
+# the wall band at X ~ 11.7..12.1, EAST of the boss post: the
+# slot intersection is empty and the cut is a no-op (the Wing
+# passes over the 4.45 sill span with the usual 0.25 to its
+# underside). The boss keeps its wrap, its south web
+# (Y >= -0.37, above the board) and the full post. Mirrored
 # cut on the west is a no-op (Wing L's edge passes at
 # X ~ -11.5, clear of the west boss) — applied anyway so the
 # method is symmetric.

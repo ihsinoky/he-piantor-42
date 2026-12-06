@@ -1,7 +1,9 @@
 """Case redesign (overlap-solder board set, D-069) — extract board
 geometry of record into asm-frame inputs (inputs.json).
 
-Sources (read-only, all on branch case-redesign-overlap):
+Sources (read-only; the Main file is checked out in this
+worktree from branch interface-overlap-solder tip 8e5cabf65,
+the Wing files are byte-identical on both branches):
 - Main:  hardware/kicad/qualification/issue-292-wmain/wmain.kicad_pcb
 - WingR: hardware/kicad/qualification/issue-299-wwing/17R/wwing-17r.kicad_pcb
 - WingL: hardware/kicad/qualification/issue-299-wwing/17L/wwing-17l.kicad_pcb
@@ -18,13 +20,25 @@ Transforms:
   (-54.24 R / -54.72 L, REPORT-interface-overlap SS7) and the
   Wing x bay-rect coverage (R 447 / L 394 mm2, same source).
 
+Decagon follow-up (D-070): Main is now the symmetric decagon
+(board sha256 e7e9865b...) with its EAST JINT row translated by
+t = (+2.313, -0.450) (asm frame; the same vector in board frame,
+the Main anchor being a pure translation). Wing R's assembly
+pose shifts by the same t (variant V1 — the Wing board files
+are unchanged), so the Kabsch target for side R is
+design centre_main + t and the Main pad-parse validation expects
+the same offset on side R. Wing L is untouched.
+
 Key centres: the 21 U_H* (TMAG) footprint origins per Wing,
 cross-checked against the wa3 study keys (old pose) + the
 design.json shifts, and against MH_n_1/MH_n_2 midpoints.
 
 Run with system python3 (stdlib only).
 """
-import json, math, os, re
+import hashlib, json, math, os, re
+
+# D-070 variant V1: Wing R pose shift / Main east-row translation.
+WING_R_V1_SHIFT = (2.313, -0.450)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
@@ -267,16 +281,26 @@ def main():
                             "layer": get_layer(fp), "fp": unq(fp[1])}
                 chk["u1_recovered_by_name"] = mp["U1"]["asm"]
     # validate pad-parse convention on Main JINT pads vs design.json
+    # (side R expects the D-070 east-row translation on top)
     errs = []
     for side, ref in (("R", "JINT_R"), ("L", "JINT_L")):
         pads = fps_m[ref]["pads"]
+        sh = WING_R_V1_SHIFT if side == "R" else (0.0, 0.0)
         for p in design["sides"][side]["pads"]:
             got = pads[str(p["k"] + 1)]
-            errs.append(math.hypot(got[0] - p["centre_main"][0],
-                                   got[1] - p["centre_main"][1]))
+            errs.append(math.hypot(got[0] - (p["centre_main"][0] + sh[0]),
+                                   got[1] - (p["centre_main"][1] + sh[1])))
     chk["main_jint_pad_parse_max_err_mm"] = max(errs)
+    chk["main_pcb_sha256"] = hashlib.sha256(
+        open(MAIN_PCB, "rb").read()).hexdigest()
+    chk["wing_r_v1_shift"] = list(WING_R_V1_SHIFT)
+    def pad_asm(side, p):
+        q = tmain(p["centre_main"])
+        if side == "R":
+            q = (q[0] + WING_R_V1_SHIFT[0], q[1] + WING_R_V1_SHIFT[1])
+        return q
     data["jint_main_pads"] = {
-        side: {str(p["k"] + 1): [round(v, 3) for v in tmain(p["centre_main"])]
+        side: {str(p["k"] + 1): [round(v, 3) for v in pad_asm(side, p)]
                for p in design["sides"][side]["pads"]}
         for side in ("R", "L")}
 
@@ -296,6 +320,11 @@ def main():
         chk[f"wing_{side}_jint_pad_parse_max_err_mm"] = max(werrs)
         src = [tuple(p["centre_wing"]) for p in design["sides"][mside]["pads"]]
         dst = [tuple(tmain(p["centre_main"])) for p in design["sides"][mside]["pads"]]
+        if mside == "R":
+            # D-070 V1: Wing R's pose shifts by t with the Main
+            # east row, so the fit targets move by the same t.
+            dst = [(q[0] + WING_R_V1_SHIFT[0], q[1] + WING_R_V1_SHIFT[1])
+                   for q in dst]
         T = kabsch(src, dst)
         resid = max(math.hypot(*(lambda q: (q[0] - d[0], q[1] - d[1]))(apply_T(T, s)), )
                     if False else
