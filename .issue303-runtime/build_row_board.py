@@ -18,7 +18,9 @@ ALL oriented + east / - west (a series row: facing ends at the two
 joints are + of the west cell against - of the east cell). Contact
 faces at centre +/-26.00 (IEC AA max 50.5 + 0.75/end allowance, the
 Stage 1 datum). Springs (Keystone 209, pad 2) on all three negative
-(west) ends; buttons (Keystone 5231, pad 1) on all three positive
+(west) ends; buttons (Keystone 5231 [ERRATUM 2026-12-07 / D-065: 5231 is an
+SMT leaf spring, 13.84 mm tall, 7.62 mm tail, NOT a positive button; superseded
+by build_row_board_contact_fix.py], pad 1) on all three positive
 (east) ends -- the Stage 1 keying idiom.
 
 Negative ends keep the bay board's fin idiom: a case fin rises through

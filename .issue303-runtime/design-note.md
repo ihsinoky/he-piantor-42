@@ -56,7 +56,7 @@ PTC, so a tripped PTC cannot mask a pack reading).
 | Ref | Part | Source / stock observed | LCSC | Disposition |
 |---|---|---|---|---|
 | BT− ×3 | Keystone **209** leaf-spring contact, AA, spring steel Ni-plate, snap-on (clips onto 1.52–1.78 mm wall), solder ear | DigiKey 36-209-ND; Newark 95F3294; element14 908708 (5-pack); TME KEYS209 ≈1,671 pcs (crawl); distributor aggregator 7,500 pcs | none | **Hand-fit / mechanical.** Not PCBA. |
-| BT+ ×3 | Keystone **5231** button contact, positive, with solder tab, AA (recessed button = the D-059 "location facility") | distributor aggregator 15,000 pcs (crawl) | none | **Hand-fit / mechanical.** Not PCBA. |
+| BT+ ×3 *(SUPERSEDED — see 2026-12-07 addendum & D-065)* | ~~Keystone **5231** button contact, positive, with solder tab, AA~~ **[ERRATUM 2026-12-07: Keystone 5231 / 5231TR is actually an SMT leaf-spring contact (13.84 mm tall, 7.62 × 5.08 mm pad / 6.99 mm tail, no keying recess), NOT a positive button. Disqualified and replaced under D-065 by 1× Keystone 228 at BT3+ and monolithic Keystone 209 back-leg bridges through 0.80 mm PETG Ø6.5 mm keying apertures at Joints 1 & 2.]** | DigiKey `36-228-ND` (160k+ in stock, $0.24 @1); Mouser `534-228` (130k+ in stock, ~$0.24 @1) | none | **Hand-fit / mechanical.** Not PCBA. |
 | F1 | Littelfuse **1206L050/24WR** PTC, 1206, Ih 0.5 A / Itrip 1 A / Vmax 24 V, Ri ≥0.15 Ω | LCSC **C2154056: 5,430 in stock** (crawl 2026-11-18), $0.26 @5 | C2154056 | **PCBA-capable** (SMT 1206) or hand-solder. |
 | J1 | JST **BM02B-GHS-TBT** (GH 1.25 mm 2P, vertical SMT) — same part as Main's JBATT | project record: LCSC **C161690** (Main BOM, #292) | C161690 | **PCBA-capable** or hand-solder. |
 | cable | JST GHR-02V-S housings ×2 + SSGH-002T-P0.2 crimp pins (GH–GH, ~100 mm, straight) | standard JST GH cable parts | — | Hand-assembled cable. Pinout straight: pin1↔pin1 (+), pin2↔pin2 (−); Main JBATT pin1 = VBAT+, pin2 = GND (verified from the adopted Main schematic). |
@@ -100,9 +100,13 @@ From Issue #299 (Wing redesign) / Issue #296 (case):
 4. **Switch position on the bay wall** (case output) → J2 wire length/routing; if the case
    instead lands the switch on the block's south wall, J2 pad position follows it.
 5. Contact retention detail: Keystone 209 clips need a **1.52–1.78 mm wall** — the case
-   end walls (or a board-edge doubler) must present that thickness at the 6 contact sites;
-   the 5231 button's solder tab lands on the board pads shown in the placeholder footprint.
-   Keying verification (reversed cell cannot make contact) is a Stage 2 fit check with
+   end walls (or a board-edge doubler) must present that thickness at the contact sites.
+   **[ERRATUM 2026-12-07: Stage 1 assumed a Keystone 5231 positive button with solder tab on
+   the board pads; Keystone 5231 is actually an SMT leaf spring (13.84 mm tall, 7.62 mm tail,
+   no keying recess) and is disqualified. Under D-065 (Candidate 1), inter-cell Joints 1 & 2
+   use monolithic Keystone 209 bridges with 0.80 mm PETG Ø6.5 mm keying apertures, and BT3+
+   uses 1× Keystone 228 on East Fin 4 — see Case Interface Specification addendum below.]**
+   Keying verification (reversed cell cannot make contact) remains an open bench gate with
    real contacts and a real cell.
 6. Board thickness confirmation (0.8 mm per D-059 construction (a)) and whether F1/J1 go
    PCBA or hand-solder in the order configuration.
@@ -296,3 +300,69 @@ the east fin (the case note's precise figure is 10.09 mm³).
   the board file (F1 (7.85, 57.17) rot 0; J1 (26.25, 56.9) rot 0),
   Gerbers + Excellon drill in `manufacturing/gerbers/`, FABRICATION.md
   fixing section rewritten to the fin + tongue scheme.
+
+## Row contact-fix addendum & Case Interface Specification (D-065, 2026-12-07)
+
+**Status: COMPLETE 2026-12-07 (DRAFT — NOT FOR ORDER).** Implements PO-adopted
+(2026-12-07) **Candidate 1 (Retained Fin-Clip Monolithic Bridge)** from
+`STUDY-bakeoff2-contact-neon.md` (`docs/decisions.md` **D-065**) on the
+north-row floor board `pwr-row.kicad_pcb` (SHA-256
+`2f3b40581575b1c5f859a138f10c7df35bd7648256c4be1390623b16563a5785`), together
+with the `F1 ↔ BT3` clearance fix, full-width `B.Cu` `PACK_NEG` return pour,
+and real `JST_GH_BM02B-GHS-TBT` footprint (Carbon F-06). Full verification
+report: `hardware/kicad/qualification/issue-303-pwr/REPORT-power-board-contact-fix.md`.
+
+### Coordinate frame & unchanged board invariants
+
+- Board-local frame: origin at NW corner, `+X` east (`[0, 176.00]`), `+Y` south
+  (`[0, 15.40]`). Assembly transform: **`asm = local + (−88.00, −62.20)`**.
+- Board envelope: **`176.00 × 15.40 × 0.80 mm`** (`asm X [−88.00, +88.00]`,
+  `Y [−62.20, −46.80]`), bottom `Z = −0.65 mm`, top `Z = +0.15 mm` (`0.00 mm`
+  bottom protrusion — flat case floor, zero floor pockets).
+- Cell row: 3× AA NiMH (`50.50 × Ø14.50 mm` IEC max), uniform pitch **`54.50 mm`**,
+  centres `local (33.50, 7.70) / (88.00, 7.70) / (142.50, 7.70)` =
+  `asm (−54.50, −54.50) / (0.00, −54.50) / (+54.50, −54.50)`, all `+` east /
+  `−` west. Cell bottom `Z = +0.15 mm` (**`0.00 mm` lift** — zero pads/copper
+  under any cell), cell top `Z = +14.65 mm` (shelf ceiling `Z = +15.35 mm`,
+  `+0.70 mm` headroom).
+- Snap-tongue keep-out strips: `local Y [0.00, 0.50]` and `[14.90, 15.40]`
+  (`asm Y [−62.20, −61.70]` and `[−47.30, −46.80]`), full `176.00 mm` length,
+  pad/via-free.
+- Unchanged Fin Slots 1–3 (`Edge.Cuts`, carrying Fins 1–3 with `Keystone 209`):
+  - **Slot 1 (`BT1−`):** `local X [5.35, 8.00]`, `asm X [−82.65, −80.00]`, `local Y [3.20, 12.20]` (`asm Y [−59.00, −50.00]`); Fin 1 east face `local 7.50` (`asm −80.50`).
+  - **Slot 2 (`BT2−` / Joint 1):** `local X [59.85, 62.50]`, `asm X [−28.15, −25.50]`, `local Y [3.20, 12.20]`; Fin 2 east face `local 62.00` (`asm −26.00`).
+  - **Slot 3 (`BT3−` / Joint 2):** `local X [114.35, 117.00]`, **`asm X [+26.35, +29.00]`** *(correcting stale `[+22.35, +25.00]` table typo)*, `local Y [3.20, 12.20]`; Fin 3 east face `local 116.50` (`asm +28.50`).
+  - Fins 1–3 wall thickness: **`1.52–1.78 mm`** (nominal **`1.65 mm`**), extending westward from each fin east face; fin top **`Z = +10.50 mm`**.
+
+### Case Interface Spec 1 — East Fin 4 geometry (new, for Keystone `228` at `BT3+`)
+
+| Parameter | Local (mm) | Assembly (mm) | Notes / Requirement |
+|---|---|---|---|
+| Support style | Side-wall bridge | Side-wall bridge | Supported from N & S tray channel walls — **NO 4th PCB slot** |
+| West face (`X_min`) | `168.10` | `+80.10` | `Keystone 228` front (`0.25 mm`) sits west of this face at `local 167.85` (`asm +79.85`) |
+| Wall thickness (`t`) | `1.65` nom (`1.52–1.78`) | `1.65` nom (`1.52–1.78`) | Keystone `228` snap-on grip range (`.060"`–`.070"`) |
+| East face (`X_max`) | `169.75` nom (`169.62–169.88`) | `+81.75` nom (`+81.62–+81.88`) | `Keystone 228` back leg (`0.25 mm`) reaches `local 170.00` nom / `170.13` max (`asm +82.13`) |
+| Transverse span (`Y`) | `[3.20, 12.20]` (`9.00` wide) | `[−59.00, −50.00]` | Centered on cell axis `local Y = 7.70`; carries `7.92 mm` wide `Keystone 228` (`Y [3.74, 11.66]`) |
+| Vertical span (`Z`) | `[+0.25, +10.50]` | `[+0.25, +10.50]` | Bottom clears PCB top (`Z = +0.15`) by **`0.10 mm`** (`TP1` trace passes underneath under solder mask); top matches Fins 1–3 (`10.50`); `Keystone 228` top reaches `Z = +11.58 mm` (`+3.07 mm` below cell top) |
+| Bay 3 inside length | `116.50 .. 167.85` | `+28.50 .. +79.85` | **`L_bay3 = 51.35 mm`**: `0.85 mm` spring gap @ `50.50` IEC max (`+0.40` over `0.45` flat leaf); `2.15 mm` @ `49.20` min |
+| Row hardware envelope | `[5.42, 170.13]` max | `[−82.58, +82.13]` max | Strictly inside PO `±85 mm` hardware envelope |
+
+### Case Interface Spec 2 — Reverse-Insertion Keying Aperture (Fins 2 & 3, closing C8)
+
+- **Location:** West face of Joint **Fin 2** (`BT1+ ↔ BT2−`) and Joint **Fin 3** (`BT2+ ↔ BT3−`), flush against the west face of `Keystone 209`'s `0.30 mm` spring-steel back leg (`local X = 60.05` nom / `59.92` max at Fin 2; `114.55` nom / `114.42` max at Fin 3).
+- **Geometry:** **`0.80 mm` thick PETG** keying shroud/wall with a central circular aperture **`Ø6.5 mm`** centered at **`local Y = 7.70 mm` (`asm Y = −54.50 mm`), `Z = +7.35 mm`** (AA cell axis height = `0.15 + 14.50/2 ≈ 7.40 mm`, nominal `7.35 mm` for `Ø14.35–14.50 mm` cells).
+- **Keying function & axial budget:** Passes the protruding AA `+` pip (`Ø5.0–5.5 mm`, height `≥ 1.00 mm`) cleanly to make direct contact against `Keystone 209`'s `5.90 mm`-deep back leg (`Z = +4.60..+10.50 mm`), while blocking any reversed flat `−` cell base `0.80 mm` short of the clip. Because the `0.80 mm` wall nests inside the `≥ 1.00 mm` pip-to-shoulder setback, it adds **`0.00 mm`** beyond the IEC `50.50 mm` cell length (`L_bay1/2 = 52.42–52.68 mm`, spring working gap `1.92–2.18 mm` @ `50.50 mm` max cell).
+- **Bay 3 (`BT3+`) keying:** Provided natively by `Keystone 228`'s built-in recessed positive location facility on East Fin 4 (no separate PETG shroud required at Fin 4).
+- **Open bench gate:** Contact reliability of the AA `+` pip against `209`'s back leg through the `0.80 mm` PETG `Ø6.5 mm` aperture (and min-length `49.20 mm` cell preload vs optional `0.50 mm` flat shim) is **not bench-verified** and must pass bench verification with real parts before manufacturing release.
+
+### Case Interface Spec 3 — Outer-End Jumper Routing & East-End Clearances
+
+- **Jumper wire spec:** **Two `~12 mm`** (cut `14 mm`, strip `2.5 mm` each end) **`22 AWG` silicone-insulated stranded copper wires** (`Ø ≈ 1.4–1.6 mm` O.D.), soldered to the outer contact ears off-board before board seating, then dressed down the outer faces of Fin 1 and East Fin 4 and hand-soldered flat onto the two board wire pads:
+  - **West jumper (`PACK_NEG`):** `Keystone 209` #1 top solder ear (west side of Fin 1, `Z ≈ 10.5–11.5 mm`) → down west face of Fin 1 → **`BT1_NEG_PAD`** at `local (3.20, 9.60)` (`asm (−84.80, −52.60)`), pad `2.00 × 3.40 mm` (`X [2.20, 4.20], Y [7.90, 11.30]`). Keep-out clearance required in case west end zone: **`local X [1.50, 5.35], Y [7.50, 11.70], Z [0.15, 12.50]`**.
+  - **East jumper (`PACK_POS_RAW`):** `Keystone 228` top/back solder ear (east side of East Fin 4, `Z ≈ 10.5 mm`) → down east face of Fin 4 → **`BT3_POS_PAD`** at `local (171.80, 5.20)` (`asm (+83.80, −57.00)`), pad `2.00 × 3.40 mm` (`X [170.80, 172.80], Y [3.50, 6.90]`). Keep-out clearance required in case east end zone: **`local X [170.13, 173.20], Y [3.20, 7.30], Z [0.15, 12.50]`**.
+- **Vertical ceiling:** Both jumper loops remain **`Z ≤ 12.50 mm`** (`+2.15 mm` below cell top `14.65 mm`, `+2.85 mm` below shelf ceiling `15.35 mm`) and completely outside all cell cylinders (`0.00 mm` cell lift).
+- **Connector & switch clearances (east end):**
+  - **`J1` (`BM02B-GHS-TBT`, top-entry vertical GH):** origin `local (171.03, 11.725)` (`asm (+83.03, −50.475)`), rot `−90°`; housing body `local X [171.23, 175.48], Y [8.85, 14.60]` (`asm X [+83.23, +87.48], Y [−53.35, −47.60]`), header height `4.20 mm` (`Z = 4.35 mm`), mated `GHR-02V-S` plug height `7.30 mm` (`Z = 7.45 mm`); `J1 → Main JBATT (24.0, 47.0)` = **`114.0 mm`** straight-line (`125 mm` stock GH–GH cable class). Case must leave vertical insertion clearance above `J1` and cable exit channel southward.
+  - **`J2` (`SW_PADS_2P`, switch loop):** centre `local (174.60, 4.65)` (`asm (+86.60, −57.55)`), `J2.1` fused `(174.60, 2.65)`, `J2.2` out `(174.60, 6.65)`; `J2 → switch (0, −2.87)` = **`102.4 mm`** straight-line (`110 mm` routed loop class). Dress `J2.2` wire east/north-east away from `J1`'s housing (`1.40 mm` south of `J2.2`).
+  - **`F1` (`1206L050/24WR`):** centre `local (171.60, 1.65)` (`asm (+83.60, −60.55)`), height `≤ 1.3 mm` (`Z ≤ 1.45 mm`), clear of `BT3` (`+2.25 mm`) and East Fin 4 (`+0.76 mm`).
+  - **`TP1` / `TP2`:** `TP1` at `local (168.95, 13.70)` (`asm (+80.95, −48.50)`) and `TP2` at `local (2.90, 3.40)` (`asm (−85.10, −58.80)`) are both probe-accessible from above with all 3 cells fitted.

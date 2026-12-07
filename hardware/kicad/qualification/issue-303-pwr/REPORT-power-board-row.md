@@ -41,7 +41,10 @@ seat on it as their floor (cell envelope 0.15–14.65, unchanged).
   at each joint the west cell's + faces the east cell's −. Contact
   faces at centre ±26.00 (Stage 1 datum: IEC AA max 50.5 +
   0.75/end). Keystone **209 springs on all three − (west) ends,
-  5231 buttons on all three + (east) ends** — the Stage 1 keying
+  ~~5231 buttons on all three + (east) ends~~** *(ERRATUM 2026-12-07 / D-065: Keystone
+  5231 is an SMT leaf spring, 13.84 mm tall, 7.62 mm tail, NOT a positive
+  button with a keying recess; contact method superseded by Candidate 1
+  in `REPORT-power-board-contact-fix.md`)* — the Stage 1 keying
   idiom, unchanged.
 - **Negative ends** keep the bay board's fin idiom: a case fin rises
   through a board slot, its cell-side face ON the −26.00 plane, the
@@ -148,10 +151,13 @@ follow-up's, as the bay board's fixing was Issue #296's.
 - **Case follow-up**: channel fins (incl. the two joint fins),
   snap tongues/claws and end stops per the fixing assumption
   above; switch-wire routing through the freed bay.
-- **Build-time fit checks** (same class as the bay design's open
-  checks): the joint contact stack — 5231 tab and 209 ear share
-  the merged joint lands — and reverse-insertion keying, with real
-  contacts and a real cell.
+- **Build-time fit checks** *(superseded 2026-12-07 by D-065 /
+  `REPORT-power-board-contact-fix.md` — Keystone 5231 is an SMT leaf
+  spring, 13.84 mm tall, 7.62 mm tail, not a positive button; open
+  bench gate is now Candidate 1's 209 back-leg contact through the
+  0.80 mm PETG Ø6.5 mm keying aperture)*: ~~the joint contact stack —
+  5231 tab and 209 ear share the merged joint lands~~ — and
+  reverse-insertion keying, with real contacts and a real cell.
 - **Manufacturing**: package not regenerated. Parts are unchanged
   (F1 + J1 PCBA; contacts hand-fit; switch off-board); the
   `manufacturing/` package still describes the bay board —

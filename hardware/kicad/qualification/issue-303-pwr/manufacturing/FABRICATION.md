@@ -80,7 +80,7 @@ board's F1 solder joints.
 | Qty | Part | Where |
 |---|---|---|
 | 3 | Keystone 209 leaf-spring battery contact | Negative cell ends: BT1 south, BT2 north, BT3 south — fitted to the case fin (the fin is the 209 land; its cell-side face is the contact plane) and the leaf's tail soldered to the board's 5.0 x 2.95 mm ear land beside the slot |
-| 3 | Keystone 5231 button battery contact | Positive cell ends: BT1 north, BT2 south, BT3 north — soldered to the 5.0 x 5.4 mm contact lands |
+| 3 | ~~Keystone 5231 button battery contact~~ **[ERRATUM 2026-12-07 / D-065: Keystone 5231 is an SMT leaf spring (13.84 mm tall, 7.62 mm tail), NOT a button with a keying recess — disqualified. Replaced on `pwr-row.kicad_pcb` by 1× Keystone 228 on East Fin 4 + monolithic Keystone 209 back-leg bridges through 0.80 mm PETG Ø6.5 mm keying apertures; regenerate `manufacturing/` at row-board adoption.]** | *(Legacy bay-board table entry — do not order 5231)* |
 
 Springs on every negative end and buttons on every positive end are also
 the reverse-insertion keying: a cell only seats in the correct polarity.

@@ -37,10 +37,15 @@ contact faces at centre ±26.00. Parts check against that datum:
   length-tolerance band (the gap grows to ≈ 2.8 mm for a
   minimum-length 49.2 mm cell seated against its button), so the
   0.75 datum stands.
-- **Keystone 5231** (button, + ends): its contact face is the
+- ~~**Keystone 5231** (button, + ends): its contact face is the
   +26.00 plane; the button works in the 0.75 mm between the body
   end and that plane, its solder tab on the board land west of
-  the plane. Nothing of the part stands east of the face plane.
+  the plane. Nothing of the part stands east of the face plane.~~
+  **[ERRATUM 2026-12-07 (D-065): Keystone 5231 / 5231TR is an SMT
+  leaf-spring contact (13.84 mm tall, 7.62 × 5.08 mm pad / 6.99 mm
+  tail depth, no keying recess), NOT a positive button. Disqualified
+  and superseded by Candidate 1 (3× Keystone 209 monolithic bridges +
+  1× Keystone 228 on East Fin 4) in `REPORT-power-board-contact-fix.md`.]**
 
 Per joint, along the axis, rel the WEST cell's centre (fin
 thickness t ∈ [1.52, 1.78]):
@@ -87,7 +92,10 @@ and the PACK_NEG pour/via. East end — BT3's + face plane at asm
   y −62.2..−46.8 (channel band unchanged), top Z 0.15 (unchanged).
 - Cells: centres asm **(−54.5, −54.5) / (0, −54.5) / (+54.5,
   −54.5)**, pitch **54.50**, all + east / − west (unchanged).
-  209 springs on all − ends, 5231 buttons on all + ends (unchanged).
+  ~~209 springs on all − ends, 5231 buttons on all + ends (unchanged).~~
+  **[ERRATUM 2026-12-07 (D-065): Keystone 5231 is an SMT leaf spring
+  (13.84 mm tall, 7.62 mm tail), NOT a positive button; contact
+  method superseded by Candidate 1 in `REPORT-power-board-contact-fix.md`.]**
 - New footprint **`CELL_AA_CONTACT_PAIR_JE`** for BT1/BT2: pad 1
   trimmed on its EAST side (rel-centre span +22.30..+26.10) to end
   0.25 west of the joint fin slot. (The first build's `_J` variant
@@ -113,7 +121,7 @@ and the PACK_NEG pour/via. East end — BT3's + face plane at asm
 | Board | 176.0 × 15.4 × 0.8; x ±88.0, y −62.2..−46.8, top Z 0.15 |
 | Cell centres | (−54.5, −54.5) / (0, −54.5) / (+54.5, −54.5); pitch 54.50 |
 | Row hardware envelope (cells+fins+faces) | x **[−82.28, +80.50]** — inside the PO's ≈ ±85 |
-| Fin slots, x spans | [−82.65, −80.00] / [−28.15, −25.50] / [+22.35, +25.00]; y [−59.0, −50.0] |
+| Fin slots, x spans | [−82.65, −80.00] / [−28.15, −25.50] / **[+26.35, +29.00]** *(erratum 2026-12-07: previously listed as `[+22.35, +25.00]`, a 4.00 mm stale typo from the 50.5 mm-pitch build; actual `Edge.Cuts` in `pwr-row.kicad_pcb` is `local [114.35, 117.00]` = `asm [+26.35, +29.00]`)*; y [−59.0, −50.0] |
 | Fin bodies (east face ON the − face plane) | faces at −80.50 / −26.00 / +28.50; thickness 1.52–1.78 westward from each face |
 | J1 centre | **(84.9, −49.9)**; pin 1 (84.27, −49.9) VBAT_OUT, pin 2 (85.53, −49.9) PACK_NEG (pinout unchanged) |
 | J2 centre | **(86.3, −54.5)**; pads N–S: J2.1 fused (86.3, −56.5), J2.2 out (86.3, −52.5) |
@@ -215,10 +223,13 @@ ERC 0 stands.
   loop ≈ 110 routed class. Cell-swap clearances re-verify
   against the new centres (the +4.0 mm per joint is axial play
   in the row's favour).
-- **Build-time fit check** (still open, now decidable further at
-  build): the joint contact stack — 5231 tab trimmed to the JE
-  land and 209 ear on the fin — and reverse-insertion keying,
-  with real contacts and a real cell.
+- **Build-time fit check** *(superseded 2026-12-07 by D-065 /
+  `REPORT-power-board-contact-fix.md`)*: ~~the joint contact stack —
+  5231 tab trimmed to the JE land and 209 ear on the fin~~ — Keystone
+  5231 was misidentified (it is an SMT leaf spring, 13.84 mm tall,
+  7.62 mm tail, not a button with a keying recess); the open bench
+  gate is now verifying the Candidate 1 monolithic Keystone 209
+  back-leg contact through the 0.80 mm PETG Ø6.5 mm keying aperture.
 - **Manufacturing**: package not regenerated; `manufacturing/`
   still describes the bay board — regenerate at adoption,
   together with the schematic footprint assignment above.

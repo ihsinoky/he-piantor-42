@@ -10,7 +10,9 @@ cell's body and the west cell's + land sat on the far side of the fin.
 
 Pitch derivation (per joint, along the axis, rel the WEST cell centre):
   west cell body end            +25.25   (IEC AA max 50.5 / 2)
-  + contact (5231) working span +25.25..+26.00   (0.75, Stage 1 datum)
+  + contact (5231 [ERRATUM 2026-12-07 / D-065: 5231 is an SMT leaf spring,
+    13.84 mm tall, 7.62 mm tail, NOT a positive button; superseded by
+    build_row_board_contact_fix.py]) working span +25.25..+26.00 (0.75, Stage 1 datum)
   + face plane                  +26.00
   + land east edge              +26.10   (land spans the face plane)
   fin slot west edge            +26.35   (land-to-slot clearance 0.25)

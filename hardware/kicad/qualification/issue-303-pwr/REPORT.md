@@ -23,7 +23,11 @@
   BM02B-GHS-TBT (PCBA), pin1 + / pin2 −, matching Main's JBATT on a
   straight GH–GH cable (~100 mm class).
 - Contacts (hand-fit): Keystone 209 leaf springs on all negative ends,
-  Keystone 5231 buttons on all positive ends — also the reverse-insertion
+  ~~Keystone 5231 buttons on all positive ends~~ *(ERRATUM 2026-12-07 /
+  D-065: Keystone 5231 is an SMT leaf spring, 13.84 mm tall, 7.62 mm tail,
+  NOT a button with a keying recess; superseded on `pwr-row.kicad_pcb` by
+  Candidate 1 — 3× Keystone 209 monolithic bridges + 1× Keystone 228 — see
+  `REPORT-power-board-contact-fix.md`)* — also the reverse-insertion
   keying.
 - Manufacturing package: `manufacturing/` (BOM + CPL for the two PCBA
   parts, Gerbers + drill, FABRICATION.md with the full hand-fit /
