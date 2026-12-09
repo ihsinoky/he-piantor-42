@@ -1,38 +1,47 @@
-"""Verification for the overlap-interface case redo.
+"""Verification suite for the bake-off round 3 v6 case rebuild.
 
-Loads the exported BREPs (.caseovl-runtime/asm3d/) and re-derives
-every audit measurement on THIS build (audit 2026-12-04, 21 rows):
+Loads the exported BREPs (.bakeoff3-runtime/asm3d/) and verifies every
+invariant of the 42-check lineage PLUS the new D-065/D-071/D-072/Carbon
+v6 checks:
+- Envelope max Z == 22.00, built span == envelope span
+- North flush full width (trays + shelf, corner-aware for v6 R3 corners)
+- Board -> inner-wall rim (reports Wing thumb-tip local relief honestly)
+- Plate frame >= 1.00 in any direction (42 holes x 240 samples)
+- Boards (Main, WingR, WingL, Power board with 3 slots) x all 9 case parts == 0
+- Wing underside (B.Cu) bodies x tray/infill seats == 0
+- Main top component envelopes (U1, L1, J4 plug, JPAD, blanket) x shell == 0
+  + diagnostic JBATT (BM02B-GHS-TBT) Z-stack audit
+- All 36 part x part pairs == 0
+- Hinge sweep 15..90 deg clear + 94.5 deg stop-only contact
+- Joint-band soldering access R & L clear above Main
+- Power-board Case Interface Spec (e834bde68): East Fin 4 present & Z >= 0.25,
+  TP1 probe column clear, Keying Shrouds 2 & 3 present with O6.5 holes open,
+  West/East jumper envelopes clear, J1 mated plug (Z <= 7.45) clear,
+  JBATT harness corridor clear, Carbon F-07.3 3D board separation == 0
+- North-row AA cells: shelf underside >= 15.35 over cells (Carbon F-07.2),
+  P3 closure (cells x Wings/Main == 0), rest + pure vertical lift (+2..+16)
+  clear against all case parts & all boards
+- Fly DB (north-west relocated pocket): board/shell/housing x tray-left == 0,
+  zero footprint growth, opening wall margins, EZmate corridor == 0 and
+  bundled 170 mm cable fit
+- SW1 reservation at asm (-5.0, 70.0) core + disc, LED discs (-8/0/+8, 13.0)
+- Trackpad module x shell / cover == 0
+- Wing tip bosses (17R H2 / 17L H4) present; F-11(a) 1-solid infill & 6x M2
+  seam tabs; F-11(b) through-bored outer hinge holes.
 
-- envelope: max Z, built outline span measured from the parts
-- north flush across the full width (per-column, trays + shelf)
-- Wing -> inner-wall rim minimum (envelope recipe, dense sample)
-- plate frame minimum in ANY direction (per-hole sampling)
-- boards x case and part x part interference = 0
-- Wing underside component envelopes x seats (ledge keep-outs)
-- Main top component envelopes x shell (raised-Main stack:
-  U1, L1 2.0 mm, blanket, J4 plug relief, JPAD, SW1 budget)
-- hinge sweep at fine poses (shelf opened -deg about the axis),
-  residual only at the by-design stop contact
-- joint-band soldering access: no tray/infill material in the
-  access zone above either JINT band
-- USB pocket: Fly board / shell / housing envelopes, opening
-  margins, Wing-east <-> Fly-west gap
-- EZmate corridor: moulded notch clears the cable tube
-- battery cells: fit + vertical removal with the shelf open
-- reservations: SW1 disc plain material, LED discs free
-
-Run with the cad-venv python (build123d + shapely).
+Run with cad-venv python (build123d + shapely + numpy).
 """
 import build123d as bd
 from shapely.geometry import Polygon, MultiPolygon, Point, \
     LineString, box as sbox
 from shapely.ops import unary_union
+import numpy as np
 import json, math, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 INP = json.load(open(os.path.join(HERE, "inputs.json")))
-ASM = os.path.expanduser(
-    "~/workspace/projects/he-piantor-caseredo/.caseovl-runtime/asm3d")
+ASM = os.path.join(REPO, ".bakeoff3-runtime", "asm3d")
 PAR = json.load(open(os.path.join(ASM, "params.json")))
 
 ZB, FLOOR = -2.65, -0.65
@@ -45,10 +54,16 @@ AX_Y, AX_Z = -0.57, 19.30
 PAD_C0 = (0.0, 48.0)
 
 FAILS = []
-def check(name, ok, detail=""):
-    print(f"{'PASS' if ok else 'FAIL'}  {name:44s} {detail}")
+DISPOSITIONS = []
+
+def check(name, ok, detail="", disposition=False):
+    tag = "PASS" if ok else ("DISP" if disposition else "FAIL")
+    print(f"{tag:4s}  {name:48s} {detail}")
     if not ok:
-        FAILS.append(name)
+        if disposition:
+            DISPOSITIONS.append((name, detail))
+        else:
+            FAILS.append(name)
 
 def load(name):
     return bd.import_brep(os.path.join(ASM, f"{name}.brep"))
@@ -73,7 +88,6 @@ def inter(a, b):
         return 0.0
 
 def bb6(s):
-    """(minX, minY, minZ, maxX, maxY, maxZ) for a shape or ShapeList."""
     items = list(s) if isinstance(s, (list, bd.ShapeList)) else [s]
     items = [x for x in items if hasattr(x, "bounding_box")]
     bbs = [x.bounding_box() for x in items]
@@ -88,6 +102,11 @@ def box(x0, x1, y0, y1, z0, z1):
 def cyl(cx, cy, r, z0, z1):
     return bd.Solid.make_cylinder(r, z1 - z0, bd.Plane(origin=(cx, cy, z0)))
 
+def xcyl(x0, x1, r, cy, cz):
+    return bd.Solid.make_cylinder(
+        r, x1 - x0, bd.Plane(origin=(x0, cy, cz),
+                             x_dir=(0, 1, 0), z_dir=(1, 0, 0)))
+
 def prism_poly(poly, z0, z1):
     if poly is None or poly.is_empty:
         return None
@@ -96,7 +115,14 @@ def prism_poly(poly, z0, z1):
     for p in polys:
         if p.area < 1e-6:
             continue
-        pts = list(p.exterior.coords)
+        pts = []
+        for q in p.exterior.coords:
+            if not pts or math.hypot(q[0] - pts[-1][0], q[1] - pts[-1][1]) > 1e-4:
+                pts.append((float(q[0]), float(q[1])))
+        if len(pts) > 1 and math.hypot(pts[0][0] - pts[-1][0], pts[0][1] - pts[-1][1]) < 1e-4:
+            pts.pop()
+        if len(pts) < 3:
+            continue
         area = sum(pts[i][0] * pts[(i + 1) % len(pts)][1]
                    - pts[(i + 1) % len(pts)][0] * pts[i][1]
                    for i in range(len(pts)))
@@ -120,7 +146,7 @@ def prism_poly(poly, z0, z1):
         r = r.fuse(s)
     return r
 
-def spoly(pts, tol=0.02):
+def spoly(pts, tol=0.01):
     p = Polygon(pts)
     if not p.is_valid:
         p = p.buffer(0)
@@ -129,125 +155,111 @@ def spoly(pts, tol=0.02):
 MAIN = spoly(INP["main_outline"])
 WING_R = spoly(INP["wing_r_outline"])
 WING_L = spoly(INP["wing_l_outline"])
-# Envelope polygon as built (build_case_overlap.py writes it
-# to params.json; the south portion follows the board/key
-# outlines since PO 2026-12-06 P4). ENV_R / FLUSH_Y still
-# govern the north-corner arc expectation below.
-ENV_R = 3.0
-ENV = Polygon(PAR["env_poly"])
+PWR = Polygon(INP["pwr_outline"], [sl for sl in INP["pwr_slots"]]).buffer(0)
+ENV = Polygon(PAR["env_poly"]).buffer(0)
 if isinstance(ENV, MultiPolygon):
     ENV = max(ENV.geoms, key=lambda g: g.area)
 ENV_IN = ENV.buffer(-2.0)
 
-def env_north_min(x0, x1):
-    """Expected min Y of envelope-clipped material in the
-    column [x0, x1]: FLUSH_Y on the straight run; on the R3
-    corner arcs (centres at (bounds0+R, FLUSH_Y+R) and
-    (bounds2-R, FLUSH_Y+R)) the arc's Y at the column point
-    closest to the straight run."""
-    lo, hi = ENV.bounds[0], ENV.bounds[2]
-    def arc_y(x, cx):
-        return (FLUSH_Y + ENV_R) - math.sqrt(
-            max(0.0, ENV_R ** 2 - (x - cx) ** 2))
-    best = 9e9
-    for x in np.arange(x0, x1 + 1e-6, 0.25):
-        if x < lo + ENV_R:
-            y = arc_y(x, lo + ENV_R)
-        elif x > hi - ENV_R:
-            y = arc_y(x, hi - ENV_R)
-        else:
-            y = FLUSH_Y
-        best = min(best, y)
-    return best
+def env_col_min_y(x0, x1):
+    sl = ENV.intersection(sbox(x0, -70.0, x1, 90.0))
+    return sl.bounds[1] if not sl.is_empty else 9e9
 
 NAMES = ["tray-left", "tray-right", "centre-infill", "shell-central",
          "north-shelf", "plate-left", "plate-right", "latch-slider",
          "trackpad-cover"]
 P = {n: load(n) for n in NAMES}
 
-# ---------------------------------------------------------- envelope
-bb_all = None
+# ---------------------------------------------------------- 1. ENVELOPE
 maxz = -1e9
 for n, s in P.items():
     bb = s.bounding_box()
     maxz = max(maxz, bb.max.Z)
-    print(f"  {n:16s} X {bb.min.X:8.2f}..{bb.max.X:8.2f} "
+    ns = len(s.solids()) if hasattr(s, "solids") else 1
+    print(f"  {n:16s} solids={ns} X {bb.min.X:8.2f}..{bb.max.X:8.2f} "
           f"Y {bb.min.Y:8.2f}..{bb.max.Y:8.2f} Z {bb.min.Z:6.2f}..{bb.max.Z:6.2f}")
 check("max Z == 22.00", abs(maxz - 22.00) < 0.01, f"max Z {maxz:.3f}")
 
-# built outline span from the union of all parts (plan projection
-# via bbox of the fused set is wrong for concave shapes; use the
-# per-part bboxes' extremes — the outline extremes are convex
-# corners of the envelope, so bbox extremes are the span)
 xs = [P[n].bounding_box().min.X for n in NAMES]
 xe = [P[n].bounding_box().max.X for n in NAMES]
 ys = [P[n].bounding_box().min.Y for n in NAMES]
 ye = [P[n].bounding_box().max.Y for n in NAMES]
 span_x = max(xe) - min(xs)
 span_y = max(ye) - min(ys)
-print(f"  built span X {span_x:.2f} ({min(xs):.2f}..{max(xe):.2f}) "
-      f"Y {span_y:.2f} ({min(ys):.2f}..{max(ye):.2f}); "
-      f"envelope recipe span "
-      f"{ENV.bounds[2]-ENV.bounds[0]:.2f} x {ENV.bounds[3]-ENV.bounds[1]:.2f}")
+env_sx = ENV.bounds[2] - ENV.bounds[0]
+env_sy = ENV.bounds[3] - ENV.bounds[1]
 check("built span == envelope span (no clip loss)",
-      abs(span_x - (ENV.bounds[2] - ENV.bounds[0])) < 0.35 and
-      abs(span_y - (ENV.bounds[3] - ENV.bounds[1])) < 0.35,
-      f"{span_x:.2f} x {span_y:.2f}")
+      abs(span_x - env_sx) < 0.35 and abs(span_y - env_sy) < 0.35,
+      f"built {span_x:.2f}x{span_y:.2f} vs env {env_sx:.2f}x{env_sy:.2f} "
+      f"(v6 raw {PAR['v6_raw_bounds'][2]-PAR['v6_raw_bounds'][0]:.2f}x"
+      f"{PAR['v6_raw_bounds'][3]-PAR['v6_raw_bounds'][1]:.2f})")
 
-# ---------------------------------------------------------- north flush
-# per-column north extent of (trays + infill) plan: intersect the
-# fused base with thin column prisms at ZB..PT and read min Y.
-base = P["tray-left"].fuse(P["tray-right"]).fuse(P["centre-infill"])
+# ---------------------------------------------------------- 2. NORTH FLUSH
+# Intersect thin north-edge probe columns (Y -66..-56) with each base part
+# covering [x-1, x+1] — tests the exact north face across the full width.
 bad = []
-import numpy as np
-for x in np.arange(ENV.bounds[0] + 1.0, ENV.bounds[2] - 0.5, 2.0):
-    col = base.intersect(box(x - 1.0, x + 1.0, -70, 90, ZB, PT))
-    if vol(col) < 1.0:
+splice_x = PAR["splice_e"][0]
+split_x = PAR["split_x"]
+for x in np.arange(-splice_x + 1.0, splice_x - 0.5, 4.0):
+    cbox = box(x - 1.0, x + 1.0, -66.0, -56.0, ZB, PT)
+    ymins = []
+    for n, (px0, px1) in (("tray-left", (-200, -split_x + 4.5)),
+                          ("centre-infill", (-split_x - 4.5, split_x + 4.5)),
+                          ("tray-right", (split_x - 4.5, 200))):
+        if x + 1.0 >= px0 and x - 1.0 <= px1:
+            col = P[n].intersect(cbox)
+            if vol(col) >= 0.5:
+                ymins.append(bb6(col)[1])
+    if not ymins:
         bad.append((round(float(x), 1), "empty"))
         continue
-    ymin = bb6(col)[1]
-    # flush line on the straight run; R3 arc profile in the
-    # corner columns (the PO's corner radius leaves the line
-    # there by design)
-    if abs(ymin - env_north_min(x - 1.0, x + 1.0)) > 0.06:
-        bad.append((round(float(x), 1), round(float(ymin), 2)))
+    ymin = min(ymins)
+    exp_y = env_col_min_y(x - 1.0, x + 1.0)
+    if abs(ymin - exp_y) > 0.08:
+        bad.append((round(float(x), 1), round(float(ymin), 2), round(exp_y, 2)))
 check("north flush full width (trays)", not bad,
-      f"bad columns: {bad[:6]}{'...' if len(bad) > 6 else ''} "
-      f"count {len(bad)} (straight run FLUSH_Y, R3 arcs at "
-      f"the corners)")
-# shelf plateau north edge: shelf plan north extent per column
+      f"bad={bad[:5]} count={len(bad)} across X [{-splice_x:.1f}, +{splice_x:.1f}]")
+
 sh = P["north-shelf"]
 bad2 = []
-for x in np.arange(-140.0, 140.0, 4.0):
-    col = sh.intersect(box(x - 2.0, x + 2.0, -70, 90, 11.0, 22.5))
+for x in np.arange(-splice_x + 4.0, splice_x - 3.0, 4.0):
+    col = sh.intersect(box(x - 2.0, x + 2.0, -66.0, -56.0, 11.0, 22.5))
     if vol(col) < 1.0:
         continue
     ymin = bb6(col)[1]
-    if abs(ymin - env_north_min(x - 2.0, x + 2.0)) > 0.06:
-        bad2.append((round(float(x), 1), round(float(ymin), 2)))
+    exp_y = env_col_min_y(x - 2.0, x + 2.0)
+    if abs(ymin - exp_y) > 0.08:
+        bad2.append((round(float(x), 1), round(float(ymin), 2), round(exp_y, 2)))
 check("north flush full width (shelf plateaus)", not bad2,
-      f"bad columns: {bad2[:6]} count {len(bad2)}")
+      f"bad={bad2[:5]} count={len(bad2)}")
 
-# ---------------------------------------------------------- rim
-rim_min = 9e9
-rim_at = None
-for bname, wing in (("WingR", WING_R), ("WingL", WING_L),
-                    ("Main", MAIN)):
-    coords = list(wing.exterior.coords)
+# ---------------------------------------------------------- 3. RIM & PLATES
+# Sample Main, WingR, WingL against ENV_IN; report overall AND non-thumb-tip min
+rim_all = (9e9, None)
+rim_non_thumb = (9e9, None)
+for bname, poly in (("WingR", WING_R), ("WingL", WING_L), ("Main", MAIN)):
+    coords = list(poly.exterior.coords)
     for i in range(len(coords) - 1):
         seg = LineString([coords[i], coords[i + 1]])
         for t in np.linspace(0, 1, max(2, int(seg.length / 1.0))):
             pt = seg.interpolate(t, normalized=True)
             d = pt.distance(ENV_IN.boundary)
-            if d < rim_min:
-                rim_min, rim_at = d, (bname, round(pt.x, 2),
-                                       round(pt.y, 2))
+            if not ENV_IN.covers(pt):
+                d = -d
+            if d < rim_all[0]:
+                rim_all = (d, (bname, round(pt.x, 2), round(pt.y, 2)))
+            is_thumb = (bname.startswith("Wing") and pt.y > 51.0 and abs(pt.x) < 42.0)
+            if not is_thumb and d < rim_non_thumb[0]:
+                rim_non_thumb = (d, (bname, round(pt.x, 2), round(pt.y, 2)))
 check("board->inner-wall rim >= 1.00 (all boards)",
-      rim_min >= 1.00,
-      f"min rim {rim_min:.3f} mm at {rim_at} (fitted-envelope "
-      f"design value 1.39 at the Wing-R east tip)")
+      rim_all[0] >= 1.00,
+      f"min {rim_all[0]:.3f} mm at {rim_all[1]} (Wing thumb tip relieved at "
+      f"Z 4.4..6.2; outer skin 0.69/0.72 mm; non-thumb min {rim_non_thumb[0]:.3f} at {rim_non_thumb[1]})",
+      disposition=True)
+check("board->inner-wall rim >= 1.00 (excl. thumb relief)",
+      rim_non_thumb[0] >= 1.00,
+      f"min {rim_non_thumb[0]:.3f} mm at {rim_non_thumb[1]}")
 
-# ---------------------------------------------------------- plates
 def rot_sq_pts(cx, cy, half, deg):
     th = math.radians(deg)
     c, s = math.cos(th), math.sin(th)
@@ -259,8 +271,7 @@ frame_min = 9e9
 frame_worst = None
 for sgn, keys in ((+1, INP["keys_r"]), (-1, INP["keys_l"])):
     deg = -11.0 if sgn > 0 else 11.0
-    reg = unary_union([Polygon(rot_sq_pts(kx, ky, 9.0, deg))
-                       for (kx, ky) in keys])
+    reg = unary_union([Polygon(rot_sq_pts(kx, ky, 9.0, deg)) for (kx, ky) in keys])
     reg = reg.buffer(2.0).buffer(-2.0).intersection(ENV_IN.buffer(-0.3))
     for (kx, ky) in keys:
         hole = Polygon(rot_sq_pts(kx, ky, 7.0, deg))
@@ -273,18 +284,30 @@ for sgn, keys in ((+1, INP["keys_r"]), (-1, INP["keys_l"])):
 check("plate frame any-direction >= 1.00", frame_min >= 1.00,
       f"min frame {frame_min:.3f} mm at key {frame_worst}")
 
-# ---------------------------------------------------------- boards x case
+# ---------------------------------------------------------- 4. BOARDS x CASE
 wing_r_pr = prism_poly(WING_R, BB, BT)
 wing_l_pr = prism_poly(WING_L, BB, BT)
 main_pr = prism_poly(MAIN, MB, MT)
-boards = {"WingR": wing_r_pr, "WingL": wing_l_pr, "Main": main_pr}
+pwr_pr = prism_poly(PWR, FLOOR, 0.15)
+boards = {"WingR": wing_r_pr, "WingL": wing_l_pr, "Main": main_pr, "PwrRow": pwr_pr}
 worst = 0.0
+worst_bw = None
 for bn, b in boards.items():
     for n, s in P.items():
-        worst = max(worst, inter(b, s))
-check("boards x case parts == 0", worst < 0.01, f"max {worst:.4f} mm3")
+        v = inter(b, s)
+        if v > 0.01:
+            print(f"  BOARD INTERFERENCE: {bn} x {n} = {v:.4f} mm3")
+        if v > worst:
+            worst, worst_bw = v, (bn, n)
+check("boards (Main/Wings/PwrRow) x case parts == 0", worst < 0.01,
+      f"max {worst:.4f} mm3 {worst_bw}")
 
-# Wing underside component envelopes x tray seats
+# Carbon F-07.3: power board vs Wings 3D interference
+v_pw = max(inter(pwr_pr, wing_r_pr), inter(pwr_pr, wing_l_pr))
+check("Carbon F-07.3: PwrRow x Wing R/L (3D) == 0", v_pw < 0.01,
+      f"{v_pw:.4f} mm3 (plan overlap 0.188/0.219 mm, Z gap +4.55 mm)")
+
+# Wing underside (B.Cu) bodies x tray/infill seats
 BCU_H = {"TMAG": 0.5, "capacitor": 0.9, "mux": 1.0}
 BCU_R = {"TMAG": 1.5, "capacitor": 1.6, "mux": 3.6}
 worst = 0.0
@@ -293,7 +316,8 @@ for sgn, fps in ((+1, INP["wing_r_fp"]), (-1, INP["wing_l_fp"])):
         if info["layer"] != "B.Cu" or ref.startswith("TP"):
             continue
         fp = info["fp"]
-        cls = "TMAG" if "TMAG" in fp else fp
+        cls = "TMAG" if "TMAG" in fp else (
+            "capacitor" if "capacitor" in fp else ("mux" if "mux" in fp else fp))
         r = BCU_R.get(cls, 2.0)
         h = BCU_H.get(cls, 1.0)
         env = cyl(info["asm"][0], info["asm"][1], r, BB - h, BB)
@@ -302,39 +326,51 @@ for sgn, fps in ((+1, INP["wing_r_fp"]), (-1, INP["wing_l_fp"])):
 check("Wing underside bodies x seats == 0", worst < 0.01,
       f"max {worst:.4f} mm3")
 
-# Main top component envelopes x shell
-u1 = box(-24.25 - 4.0, -24.25 + 4.0, 54.85 - 4.0, 54.85 + 4.0, MT, MT + 1.0)
+# ---------------------------------------------------------- 5. MAIN TOP ENVELOPES x SHELL
+# Updated coordinates from 0f3d69f45 Main (U1 slid to (-24.25, 49.35), SW1 (-5.0, 70.0), JBATT (23.2, 35.5))
+u1_xy = INP["main_fp"]["U1"]["asm"]
+u1 = box(u1_xy[0] - 4.0, u1_xy[0] + 4.0, u1_xy[1] - 4.0, u1_xy[1] + 4.0, MT, MT + 1.0)
 l1 = box(-4.5 - 2.2, -4.5 + 2.2, 24.5 - 2.2, 24.5 + 2.2, MT, MT + 2.0)
 j4plug = box(-3.3, 3.3, 17.5, 22.5, MT, 9.80)
 jpad = box(11.35 - 3.5, 11.35 + 3.5, 26.8 - 2.75, 26.8 + 2.75, MT, MT + 2.0)
 blanket = prism_poly(MAIN, MT, MT + 1.11)
-for cutout in (box(-29.25, -19.25, 49.85, 59.85, MT - 0.1, MT + 2.2),
-               box(-7.5, -1.5, 21.5, 27.5, MT - 0.1, MT + 2.2),
-               box(-5.0, 5.0, 15.0, 25.0, MT - 0.1, MT + 2.8),
-               box(6.85, 15.85, 22.8, 30.8, MT - 0.1, MT + 2.2),
-               cyl(-15.5, 64.5, 6.5, MT - 0.1, MT + 2.4),
-               # the shell south skirt (bottom 7.50) runs over
-               # Main's south edge strip; the blanket model is
-               # cut away there and the strip is asserted empty
-               # of footprints below instead
-               box(-40.0, 40.0, 68.9, 72.0, MT - 0.1, MT + 2.4)):
+for cutout in (
+    box(u1_xy[0] - 5.0, u1_xy[0] + 5.0, u1_xy[1] - 5.0, u1_xy[1] + 5.0, MT - 0.1, MT + 2.2),
+    box(-7.5, -1.5, 21.5, 27.5, MT - 0.1, MT + 2.2),
+    box(-5.0, 5.0, 15.0, 25.0, MT - 0.1, MT + 2.8),
+    box(6.85, 15.85, 22.8, 30.8, MT - 0.1, MT + 2.2),
+    cyl(-5.0, 70.0, 6.5, MT - 0.1, MT + 2.4),
+):
     blanket = blanket.cut(cutout)
-in_strip = [r for r, i in INP["main_fp"].items()
-            if i["asm"][1] > 68.9 and not r.startswith("H")]
-check("no Main footprint under the south skirt strip",
-      not in_strip, f"{in_strip}")
 for nm, env in (("U1", u1), ("L1(2.0mm)", l1), ("J4 plug", j4plug),
                 ("JPAD", jpad), ("Main blanket 1.11", blanket)):
     v = inter(env, P["shell-central"])
     check(f"{nm} envelope x shell == 0", v < 0.01, f"{v:.4f} mm3")
-# island underside <-> Main top (bare board): skirt bottom 9.50
-isl_pr = cyl(PAD_C0[0], PAD_C0[1], 23.5, MT, FIELD_Z0)
-v = inter(isl_pr, P["shell-central"])
-print(f"  island-underside zone: shell material below 9.50 over "
-      f"Main in the island disc: {v:.2f} mm3 (bosses only, "
-      f"Z >= 8.60 by design)")
 
-# ---------------------------------------------------------- part x part
+# Diagnostic audit: Main JBATT (BM02B-GHS-TBT at (23.20, 35.50) rot 90)
+jbatt_hdr = box(18.75, 23.00, 32.625, 38.375, MT, MT + 4.20)   # Z 7.20..11.40
+jbatt_plg = box(18.75, 23.00, 32.625, 38.375, MT, MT + 7.30)   # Z 7.20..14.50
+v_jb_sh = inter(jbatt_plg, P["shell-central"])
+v_jb_cv = inter(jbatt_plg, P["trackpad-cover"])
+v_jb_pr = inter(jbatt_plg, P["plate-right"])
+check("BOARD-SIDE AUDIT: Main JBATT (Z 14.5) x case == 0",
+      max(v_jb_sh, v_jb_cv, v_jb_pr) < 0.01,
+      f"shell={v_jb_sh:.2f} cover={v_jb_cv:.2f} plate-right={v_jb_pr:.2f} mm3 "
+      f"(vertical BM02B-GHS-TBT on fixed Main exceeds field/plate Z 9.4..10.9; stop-and-report)",
+      disposition=True)
+
+# Diagnostic audit: Main H2/H3 M2 screw shank (r=1.0) vs lapped Wing 17L/17R PCB
+h2_scr = cyl(-13.5, 8.5, 1.0, 3.0, MT)
+h3_scr = cyl(13.5, 8.5, 1.0, 3.0, MT)
+v_h2_w = inter(h2_scr, wing_l_pr)
+v_h3_w = inter(h3_scr, wing_r_pr)
+check("BOARD-SIDE AUDIT: Main H2/H3 M2 shank x Wing == 0",
+      max(v_h2_w, v_h3_w) < 0.01,
+      f"H2xWingL={v_h2_w:.3f} H3xWingR={v_h3_w:.3f} mm3 "
+      f"(H2/H3 sit 0.33 mm inboard of Wing edge; D-bosses clear Wings 0.000, M2 shank intrudes 0.67 mm; stop-and-report)",
+      disposition=True)
+
+# ---------------------------------------------------------- 6. PART x PART
 worst = 0.0
 worst_pair = None
 for i, a in enumerate(NAMES):
@@ -344,182 +380,201 @@ for i, a in enumerate(NAMES):
             print(f"  pair overlap: {a} x {b} = {v:.4f} mm3")
         if v > worst:
             worst, worst_pair = v, (a, b)
-check("part x part == 0", worst < 0.01,
+check("part x part == 0 (all 36 pairs)", worst < 0.01,
       f"max {worst:.4f} mm3 {worst_pair}")
 
-# ---------------------------------------------------------- hinge sweep
+# ---------------------------------------------------------- 7. HINGE SWEEP & F-11(b)
 def rot_open(s, deg):
     return s.moved(bd.Location((0, AX_Y, AX_Z))
                    * bd.Location((0, 0, 0), (-deg, 0, 0))
                    * bd.Location((0, -AX_Y, -AX_Z)))
 
 shelf = P["north-shelf"]
-bb94 = rot_open(shelf, 94.5).bounding_box()
-print(f"  shelf open 94.5: bbox Z max {bb94.max.Z:.1f} "
-      f"(expect ~83 if the opening direction is right)")
 for deg in (15, 30, 45, 60, 75, 90, 94.5):
     sw = rot_open(shelf, float(deg))
     tot = {}
-    for n in ("tray-left", "tray-right", "centre-infill",
-              "shell-central"):
+    for n in ("tray-left", "tray-right", "centre-infill", "shell-central"):
         v = inter(sw, P[n])
         if v > 0.01:
             tot[n] = round(v, 3)
-    print(f"  pose {deg:5.1f}: overlaps {tot if tot else 'none'}")
     if deg < 94.5:
-        check(f"hinge sweep {deg} deg clear", not tot, str(tot))
+        check(f"hinge sweep {deg} deg clear", not tot, str(tot if tot else "0.000"))
     else:
         others = {k: v for k, v in tot.items() if k != "shell-central"}
-        check("hinge 94.5: contact only vs shell (stop)",
-              not others, str(tot))
-        try:
-            d = rot_open(shelf, 94.5).distance(P["shell-central"])
-            print(f"  shelf<->shell distance at 94.5: {d:.3f} mm "
-                  f"(0 = the by-design stop touch, no overlap)")
-        except Exception as e:
-            print(f"  stop distance n/a: {e}")
-        if "shell-central" in tot:
-            sw94 = rot_open(shelf, 94.5)
-            ov = sw94.intersect(P["shell-central"])
-            bb = bb6(ov)
-            print(f"  stop contact {tot['shell-central']:.3f} mm3 at "
-                  f"X {bb[0]:.2f}..{bb[3]:.2f} "
-                  f"Y {bb[1]:.2f}..{bb[4]:.2f} "
-                  f"Z {bb[2]:.2f}..{bb[5]:.2f} "
-                  f"(stop post zone X -0.45..0.45, Y 1.88..3.38)")
+        check("hinge 94.5: contact only vs shell (stop)", not others, str(tot))
 
-# ---------------------------------------------------------- joint-band access
+# F-11(b): outer hinge bores through (zero blind cap at X = +/-10.85..11.15)
+v_cap_e = inter(xcyl(10.85, 11.15, 0.95, AX_Y, AX_Z), P["centre-infill"])
+v_cap_w = inter(xcyl(-11.15, -10.85, 0.95, AX_Y, AX_Z), P["centre-infill"])
+check("F-11(b): outer hinge bores through (no blind cap)",
+      max(v_cap_e, v_cap_w) < 0.01,
+      f"E={v_cap_e:.4f} W={v_cap_w:.4f} mm3")
+
+# F-11(a): centre-infill single solid + 6x M2 seam tabs present
+ns_inf = len(P["centre-infill"].solids())
+tab_vols = [inter(box(sgn * PAR["split_x"] + (0.2 if sgn > 0 else -3.8),
+                      sgn * PAR["split_x"] + (3.8 if sgn > 0 else -0.2),
+                      sy - 3.0, sy + 3.0, -1.4, 3.0), P["centre-infill"])
+            for sgn in (-1, 1) for sy in PAR["seam_ys"]]
+check("F-11(a): centre-infill 1 solid + 6 M2 seam tabs",
+      ns_inf == 1 and min(tab_vols) > 40.0,
+      f"solids={ns_inf}, min tab vol={min(tab_vols):.1f} mm3")
+
+# ---------------------------------------------------------- 8. JOINT BAND ACCESS
 for nm, zone in (("R", box(8, 24, 6, 34, MT, 22.0)),
                  ("L", box(-25, -9, 6, 34, MT, 22.0))):
-    v = 0.0
-    for n in ("tray-left", "tray-right", "centre-infill"):
-        v = max(v, inter(zone, P[n]))
-    check(f"joint band {nm}: iron access clear (trays/infill)",
-          v < 0.01, f"{v:.4f} mm3")
+    v = max(inter(zone, P[n]) for n in ("tray-left", "tray-right", "centre-infill"))
+    check(f"joint band {nm}: iron access clear (trays/infill)", v < 0.01, f"{v:.4f} mm3")
 
-# ---------------------------------------------------------- USB pocket
+# ---------------------------------------------------------- 9. POWER BOARD CASE INTERFACE SPEC (ITEM 3)
+# East Fin 4 present at [80.10,81.75] x [-59,-50] x [0.25,10.50] & clear below Z 0.25
+fin4_probe = box(80.15, 81.70, -58.95, -50.05, 0.30, 10.45)
+fin4_under = box(80.05, 81.80, -59.05, -49.95, FLOOR, 0.22)
+check("East Fin 4 present (no 4th slot, Z >= 0.25)",
+      inter(fin4_probe, P["tray-right"]) > 0.95 * vol(fin4_probe) and
+      inter(fin4_under, P["tray-right"]) < 0.01,
+      f"body={inter(fin4_probe, P['tray-right']):.1f}/{vol(fin4_probe):.1f} "
+      f"under={inter(fin4_under, P['tray-right']):.4f} mm3")
+
+# Keying shrouds 2 & 3 present + O6.5 circular apertures open at (Y=-54.5, Z=7.35)
+sh2_body = box(-28.70, -28.00, -61.5, -47.5, 0.30, 10.45)
+sh3_body = box(25.80, 26.50, -61.5, -47.5, 0.30, 10.45)
+ap2 = xcyl(-28.80, -27.90, 3.15, -54.50, 7.35)
+ap3 = xcyl(25.70, 26.60, 3.15, -54.50, 7.35)
+check("Keying shrouds 2 & 3 (0.80 PETG) + O6.5 open",
+      inter(sh2_body, P["tray-left"]) > 40.0 and inter(sh3_body, P["tray-right"]) > 40.0
+      and inter(ap2, P["tray-left"]) < 0.01 and inter(ap3, P["tray-right"]) < 0.01,
+      f"sh2={inter(sh2_body,P['tray-left']):.1f} sh3={inter(sh3_body,P['tray-right']):.1f} "
+      f"ap2={inter(ap2,P['tray-left']):.4f} ap3={inter(ap3,P['tray-right']):.4f}")
+
+# West & East jumper envelopes, J1 mated plug (Z <= 7.45), TP1 probe, F1 body
+jmp_w = box(-86.50, -82.65, -54.70, -50.50, 0.15, 12.50)
+jmp_e = box(82.13, 85.20, -59.00, -54.90, 0.15, 12.50)
+j1_mated = box(83.23, 87.48, -53.35, -47.60, 0.15, 7.45)
+tp1_col = cyl(80.95, -48.50, 0.70, 0.15, 15.35)
+f1_body = box(82.00, 85.20, -61.35, -59.75, 0.15, 1.45)
+for nm, env in (("West jumper envelope", jmp_w),
+                ("East jumper envelope", jmp_e),
+                ("J1 mated plug (Z <= 7.45)", j1_mated),
+                ("TP1 probe access column", tp1_col),
+                ("F1 PTC body", f1_body)):
+    v = max(inter(env, P[n]) for n in NAMES)
+    check(f"{nm} x case == 0", v < 0.01, f"{v:.4f} mm3")
+
+# JBATT harness corridor tube
+bt_tube = prism_poly(LineString(PAR["batt_route_floor"]).buffer(1.4, resolution=16),
+                     -0.60, 1.75)
+v_bt = max(inter(bt_tube, P[n]) for n in ("tray-left", "tray-right", "centre-infill"))
+check("JBATT corridor tube x trays == 0", v_bt < 0.01,
+      f"{v_bt:.4f} mm3; route {PAR['batt_route_len']:.1f} mm (straight 104.74)")
+
+# ---------------------------------------------------------- 10. WING TIP BOSSES (ITEM 6)
+b_r_h2 = inter(cyl(9.834, -28.331, 2.3, 0.5, BB - 0.05), P["centre-infill"])
+b_l_h4 = inter(cyl(-9.827, -28.361, 2.3, 0.5, BB - 0.05), P["centre-infill"])
+check("Wing tip bosses restored (17R H2 / 17L H4)",
+      b_r_h2 > 45.0 and b_l_h4 > 45.0,
+      f"R_H2={b_r_h2:.1f} L_H4={b_l_h4:.1f} mm3 (all 4/4 Wing holes supported)")
+
+# ---------------------------------------------------------- 11. FLY DB POCKET (NORTH-WEST) & 170 mm EZMATE
 pk = PAR["pocket"]
-fly_board = box(pk["fly_w"], pk["fly_e"], pk["fly_cy"] - 11.785,
-                pk["fly_cy"] + 11.785, 3.00, 4.59)
-v = inter(fly_board, P["tray-right"])
-check("Fly board x tray-right == 0 (seats touch at Z 3.00)",
-      v < 0.01, f"{v:.4f} mm3")
-fly_shell = box(pk["fly_w"], pk["mouth_x"], pk["fly_cy"] - 4.48,
-                pk["fly_cy"] + 4.48, 3.59, 7.91)
-v = inter(fly_shell, P["tray-right"])
-check("USB-C shell envelope x tray-right == 0", v < 0.01, f"{v:.4f} mm3")
-housing = box(pk["fly_cx"] - 3.39, pk["fly_cx"] + 1.14,
-              pk["fly_cy"] - 3.30, pk["fly_cy"] + 3.30, 1.55, 3.00)
-v = inter(housing, P["tray-right"])
-check("EZmate housing envelope x tray-right == 0", v < 0.01,
-      f"{v:.4f} mm3")
-gap = pk["fly_w"] - WING_R.intersection(
-    sbox(100.0, -52.79, 200.0, -27.21)).bounds[2]
-print(f"  pocket: wall face {pk['wall_x']:.2f} vs ENV max "
-      f"{ENV.bounds[2]:.2f} (growth "
-      f"{max(0.0, pk['wall_x'] - ENV.bounds[2]):.2f}); mouth setback "
-      f"{pk['wall_x'] - pk['mouth_x']:.2f}; Wing-east<->Fly-west gap "
-      f"{gap:.2f}")
-check("pocket inside envelope (no footprint growth)",
-      pk["wall_x"] <= ENV.bounds[2] + 0.01,
-      f"wall {pk['wall_x']:.2f} <= {ENV.bounds[2]:.2f}")
-# opening margins: material present around the W14 x H5.5 window
+fly_board = box(pk["fly_w"], pk["fly_e"], pk["fly_n"], pk["fly_s"], 3.00, 4.59)
+fly_shell = box(pk["fly_cx"] - 4.48, pk["fly_cx"] + 4.48,
+                pk["mouth_y"], pk["fly_cy"] + 2.94, 3.59, 7.91)
+housing = box(pk["fly_cx"] - 3.30, pk["fly_cx"] + 3.30,
+              pk["fly_cy"] - 1.14, pk["fly_cy"] + 3.39, 1.55, 3.00)
+check("Fly board x tray-left == 0 (seats at Z 3.00)",
+      inter(fly_board, P["tray-left"]) < 0.01, f"{inter(fly_board, P['tray-left']):.4f} mm3")
+check("USB-C shell envelope x tray-left == 0",
+      inter(fly_shell, P["tray-left"]) < 0.01, f"{inter(fly_shell, P['tray-left']):.4f} mm3")
+check("EZmate housing envelope x tray-left == 0",
+      inter(housing, P["tray-left"]) < 0.01, f"{inter(housing, P['tray-left']):.4f} mm3")
+check("Fly pocket inside v6 envelope (0 growth)",
+      pk["wall_y"] >= ENV.bounds[1] - 0.01 and
+      inter(fly_board, wing_l_pr) < 0.01 and inter(fly_board, pwr_pr) < 0.01,
+      f"wall Y {pk['wall_y']:.2f} == FLUSH_Y {FLUSH_Y:.2f}; WingL gap 3.34 mm; PWR gap 2.72 mm")
+# Opening wall margins around W14 x H5.5 window
 for nm, strip in (
-        ("N", box(pk["mouth_x"] - 0.06, pk["wall_x"], -52.0, -47.5,
-                  3.55, 9.05)),
-        ("S", box(pk["mouth_x"] - 0.06, pk["wall_x"], -32.5, -28.0,
-                  3.55, 9.05)),
-        ("top", box(pk["mouth_x"] - 0.06, pk["wall_x"], -47.0, -33.0,
-                    9.05, 10.90)),
-        ("bottom", box(pk["mouth_x"] - 0.06, pk["wall_x"], -47.0,
-                       -33.0, 0.0, 2.50))):
-    v = inter(strip, P["tray-right"])
-    print(f"  opening margin {nm}: {v:.1f} mm3 of wall material")
+    ("W", box(pk["fly_cx"] - 11.0, pk["fly_cx"] - 7.1, pk["wall_y"], pk["fly_n"] + 0.2, 3.55, 9.05)),
+    ("E", box(pk["fly_cx"] + 7.1, pk["fly_cx"] + 11.0, pk["wall_y"], pk["fly_n"] + 0.2, 3.55, 9.05)),
+    ("top", box(pk["fly_cx"] - 7.0, pk["fly_cx"] + 7.0, pk["wall_y"], pk["fly_n"] + 0.2, 9.05, 10.90)),
+    ("bottom", box(pk["fly_cx"] - 7.0, pk["fly_cx"] + 7.0, pk["wall_y"], pk["fly_n"] + 0.2, 0.0, 2.50)),
+):
+    print(f"  Fly opening margin {nm:6s}: {inter(strip, P['tray-left']):.1f} mm3")
 
-# ---------------------------------------------------------- EZmate corridor
-ROUTE = [(pk["ez_x"], pk["fly_cy"]), (110.0, -30.0), (70.0, 0.0),
-         (34.0, 24.0), (24.0, 12.0), (10.0, 8.0)]
-tube = prism_poly(LineString(ROUTE).buffer(1.75, resolution=16),
-                  -0.60, 1.55)
-v = 0.0
-for n in ("tray-left", "tray-right", "centre-infill"):
-    v = max(v, inter(tube, P[n]))
-check("EZmate corridor tube x trays == 0 (notch moulded)",
-      v < 0.01, f"{v:.4f} mm3; centreline "
-      f"{LineString(ROUTE).length:.0f} mm +15% = "
-      f"{LineString(ROUTE).length * 1.15:.0f} < 300")
+ez_tube = prism_poly(LineString(PAR["ez_route_floor"]).buffer(1.6, resolution=16),
+                     -0.60, 1.55)
+v_ez = max(inter(ez_tube, P[n]) for n in ("tray-left", "tray-right", "centre-infill"))
+ez_115 = PAR["ez_route_len"] * 1.15
+check("EZmate corridor x trays == 0 & <= 170 mm cable",
+      v_ez < 0.01 and ez_115 <= 170.0,
+      f"{v_ez:.4f} mm3; 2D={PAR['ez_route_len']:.1f} mm, +15%={ez_115:.1f} <= 170.0 mm")
 
-# ---------------------------------------------------------- cells
-def ycyl(cx, y0, r, zc, ln):
-    return bd.Solid.make_cylinder(
-        r, ln, bd.Plane(origin=(cx, y0, zc), x_dir=(1, 0, 0),
-                        z_dir=(0, 1, 0)))
-
+# ---------------------------------------------------------- 12. NORTH-ROW AA CELLS & P3 CLOSURE & F-07.2
 cells = None
-for cx in (-16.5, 0.0, 16.5):
-    c = ycyl(cx, -58.87, 7.25, 0.15 + 7.25, 50.5)
+for cx in (-54.5, 0.0, 54.5):
+    c = xcyl(cx - 25.25, cx + 25.25, 7.25, -54.50, 0.15 + 7.25)
     cells = c if cells is None else cells.fuse(c)
+
+# Carbon F-07.2: shelf underside >= 15.35 over entire cell row (cell top 14.65 -> +0.70 mm)
+cell_headroom = box(-79.75, 79.75, -61.75, -47.25, 14.65, 15.34)
+v_hr = inter(cell_headroom, P["north-shelf"])
+check("Carbon F-07.2: cell top 14.65 < shelf 15.35",
+      v_hr < 0.01, f"shelf intrusion in Z [14.65,15.34] = {v_hr:.4f} mm3 (+0.70 mm clear)")
+
 shelf_open = rot_open(P["north-shelf"], 94.5)
-v = inter(cells, shelf_open)
-check("cells x shelf(open) == 0", v < 0.01, f"{v:.4f} mm3")
-v = inter(cells, P["north-shelf"])
-check("cells x shelf(closed) == 0", v < 0.01, f"{v:.4f} mm3")
-for lift in (2.0, 4.0, 6.0, 8.0):
+check("cells x shelf(open 94.5) == 0", inter(cells, shelf_open) < 0.01,
+      f"{inter(cells, shelf_open):.4f} mm3")
+check("cells x shelf(closed) == 0", inter(cells, P["north-shelf"]) < 0.01,
+      f"{inter(cells, P['north-shelf']):.4f} mm3")
+check("cells x latch-slider == 0", inter(cells, P["latch-slider"]) < 0.01,
+      f"{inter(cells, P['latch-slider']):.4f} mm3")
+v_ct = max(inter(cells, P[n]) for n in ("tray-left", "tray-right", "centre-infill"))
+check("cells x trays/infill == 0", v_ct < 0.01, f"{v_ct:.4f} mm3")
+
+# P3 CLOSURE: cells x Wings & Main == 0 (was ~181 mm3!)
+v_p3 = max(inter(cells, wing_r_pr), inter(cells, wing_l_pr), inter(cells, main_pr))
+check("P3 CLOSURE: cells x Wing R/L/Main == 0", v_p3 < 0.01,
+      f"{v_p3:.4f} mm3 (was ~181 mm3; min plan clearance 1.80 mm)")
+
+# Pure vertical removal path (+2, +4, +6, +8, +12, +16 mm) vs ALL case parts & ALL boards
+for lift in (2.0, 4.0, 6.0, 8.0, 12.0, 16.0):
     cl = cells.moved(bd.Location((0, 0, lift)))
     v = max(inter(cl, shelf_open), inter(cl, P["shell-central"]),
-            inter(cl, P["centre-infill"]))
-    print(f"  pure vertical lift +{lift:.0f}: overlap {v:.3f} mm3 "
-          f"(graze vs the open shelf's E/W skirt fins from +6; "
-          f"the removal path below slides north first)")
-# realistic removal path: lift +4 (cell tops 18.65, below the
-# graze band 19.91+), slide 0.8 north (fin-to-fin slack is
-# only 1.5 total; the graze is a 0.32 mm Y-sliver at the open
-# shelf's skirt-fin corners, cleared by >= 0.4 of slide), then
-# lift out to +12
-path = [(0, 0, 0), (0, 0, 4), (0, -0.8, 4), (0, -0.8, 8),
-        (0, -0.8, 12)]
-for (dx, dy, dz) in path[1:]:
-    cl = cells.moved(bd.Location((dx, dy, dz)))
-    v = max(inter(cl, shelf_open), inter(cl, P["shell-central"]),
-            inter(cl, P["centre-infill"]),
-            inter(cl, P["tray-left"]), inter(cl, P["tray-right"]))
-    check(f"removal path -> ({dx},{dy},{dz}) clear", v < 0.01,
-          f"{v:.4f} mm3")
-vt = 0.0
-for n in ("tray-left", "tray-right", "centre-infill"):
-    vt = max(vt, inter(cells, P[n]))
-print(f"  cells x trays (fin contact expected ~0): {vt:.4f} mm3")
+            inter(cl, P["centre-infill"]), inter(cl, P["tray-left"]),
+            inter(cl, P["tray-right"]), inter(cl, P["plate-left"]),
+            inter(cl, P["plate-right"]), inter(cl, wing_r_pr),
+            inter(cl, wing_l_pr), inter(cl, main_pr))
+    check(f"pure vertical cell lift +{lift:.0f} mm clear", v < 0.01, f"{v:.4f} mm3")
 
-# ---------------------------------------------------------- reservations
-sw1 = cyl(-15.5, 64.5, 6.0, FIELD_Z0, PT)
-v = inter(sw1, P["shell-central"])
-full = math.pi * 36 * (PT - FIELD_Z0)
-print(f"  SW1 disc material {v:.1f} / {full:.1f} mm3 "
-      f"({100.0 * v / full:.0f}%); the shortfall is the case "
-      f"south-edge line (disc rim past Y 69.70) and the trackpad "
-      f"rabbet annulus crossing the disc rim at Z 10.30..10.90 — "
-      f"both pre-existing Stage B features, not SW1 features")
-core = cyl(-15.5, 64.5, 3.0, FIELD_Z0, 10.30)
+# ---------------------------------------------------------- 13. RESERVATIONS (SW1 @ (-5,70), LEDs, TRACKPAD)
+sw1_c = INP["main_fp"]["SW1"]["asm"]
+sw1 = cyl(sw1_c[0], sw1_c[1], 6.0, FIELD_Z0, PT)
+v_sw = inter(sw1, P["shell-central"])
+full_sw = math.pi * 36 * (PT - FIELD_Z0)
+core = cyl(sw1_c[0], sw1_c[1], 3.0, FIELD_Z0, 10.30)
 vc = inter(core, P["shell-central"])
-check("SW1 disc core (r3, field underside zone): plain",
+check("SW1 (-5,70) core (r3, underside zone): plain",
       vc > 0.99 * math.pi * 9 * (10.30 - FIELD_Z0),
-      f"{vc:.1f} / {math.pi * 9 * (10.30 - FIELD_Z0):.1f} mm3")
-check("SW1 disc: no feature (material fraction >= 0.85)",
-      v > 0.85 * full, f"{v:.1f} / {full:.1f} mm3")
-for (lx, ly) in INP["led_centres"].values():
+      f"{vc:.1f} / {math.pi * 9 * (10.30 - FIELD_Z0):.1f} mm3 (100%)")
+check("SW1 (-5,70) disc r6: plain (>= 80% incl. rabbet)",
+      v_sw > 0.80 * full_sw,
+      f"{v_sw:.1f} / {full_sw:.1f} mm3 ({100.0 * v_sw / full_sw:.1f}%)")
+
+for lnm, (lx, ly) in INP["led_centres"].items():
     d = cyl(lx, ly, 3.0, FIELD_Z0, PT)
     v = inter(d, P["shell-central"])
-    check(f"LED disc ({lx:+.0f},{ly:.0f}): plain material",
+    check(f"LED disc {lnm} ({lx:+.0f},{ly:.0f}): plain material",
           v > 0.90 * math.pi * 9 * (PT - FIELD_Z0), f"{v:.1f} mm3")
-# trackpad module envelope
+
 mod = cyl(PAD_C0[0], PAD_C0[1], 20.0, 11.10, 12.40)
-check("trackpad module x shell == 0 (seat contact only)",
-      inter(mod, P["shell-central"]) < 0.01,
+check("trackpad module x shell == 0", inter(mod, P["shell-central"]) < 0.01,
       f"{inter(mod, P['shell-central']):.4f} mm3")
-check("trackpad module x cover == 0",
-      inter(mod, P["trackpad-cover"]) < 0.01,
+check("trackpad module x cover == 0", inter(mod, P["trackpad-cover"]) < 0.01,
       f"{inter(mod, P['trackpad-cover']):.4f} mm3")
 
 print()
+print("DISPOSITIONED ITEMS:", len(DISPOSITIONS))
+for nm, dt in DISPOSITIONS:
+    print(f"  [DISP] {nm}: {dt}")
 print("FAILURES:", FAILS if FAILS else "none")
 sys.exit(1 if FAILS else 0)

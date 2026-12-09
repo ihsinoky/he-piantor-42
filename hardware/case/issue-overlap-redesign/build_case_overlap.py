@@ -1,85 +1,69 @@
-"""Case redo for the final board set (overlap-solder interface,
-D-069) — successor to the audited issue-308 build.
+"""Case rebuild for bake-off round 3: v6 outline + north battery row
++ power-board row interface (D-065/D-071/D-072).
 
-Fresh parametric build (build123d, cad-venv). Frame: asm (X
-centred on the case, +Y south), case Z (underside -2.65, keytop
-datum 22.00) — the Stage B frame, unchanged.
+Fresh parametric build (build123d, cad-venv). Frame: asm (X centred
+on the case, +Y south), case Z (underside -2.65, keytop datum 22.00).
 
-Boards of record (inputs.json, extract_boards.py): Main +
-Wing 17R / 17L on branch interface-overlap-solder. The Wings sit
-INBOARD of the 308 pose (~19 mm) and lap UNDER Main at the two
-JINT bands; Main rides 1.30 mm above the Wing plane (Main-over
-step), absorbed by raised Main seats (bosses to 6.00; Wing seats
-stay at 4.70).
+Boards of record (inputs.json, extracted read-only via git show):
+- Main (0f3d69f45): v6 south outline, H2/H3 at asm (+/-13.5, 8.5),
+  SW1 at asm (-5.0, 70.0), JBATT at asm (+23.2, 35.5), DLEDs symmetric.
+- Wing 17R / 17L (0f3d69f45): F-05 wiring complete, D-070 V1 pose.
+- Power board (e834bde68): 176.0 x 15.4 x 0.8 mm north-row floor board
+  at asm X [-88, +88], Y [-62.2, -46.8], top Z 0.15; cells at asm
+  X = -54.5 / 0 / +54.5, Y = -54.5, Z = 0.15..14.65.
 
-Case outline (PO instruction 2026-12-05, superseding the
-tracing recipe of the first overlap build): a simple closed
-shape of straight segments with ONE corner radius (R 3.0) at
-every corner, fitted around the board set instead of tracing
-the boards' steps. The north edge is the single flush line
-FLUSH_Y -64.37 across the full width (audit row 4 intent
-unchanged: the flush line is the envelope's own north edge,
-so no later clip can eat it); the east/west sides are
-verticals at the tracing build's X extremes; the south edge
-was originally one straight line at the island disc's offset
-reach (shallow trapezoid front) — superseded 2026-12-06
-(P4): the south portion now follows the board/key outlines
-at a +3.2 mitre offset (stepped polygon) with a 3-facet
-tangent front at the island; see REPORT-case-south-margin.md.
-Inner wall = envelope - 2.0. Measured on the
-board set: board->envelope >= 3.39, board->inner-wall rim
->= 1.39 (REPORT-case-outline-straight.md; superseded for the
-south by the south-margin report). The tracing build
-(uniform +3.2 mitre offset of boards + island, unioned with
-the north fill) is recorded in REPORT-case-redesign-overlap.md.
-
-Carried from Stage B / the 308 build unchanged, because the
-centre bay did not move: bay walls / fins / tongues, the shelf
-cover slab, the hinge zone construction (bosses, knuckles,
-swept-envelope notches, stop post), the relocated latch and
-slider, the trackpad cover profile. Rebuilt on the new
-geometry: trays + Wing seats on the new envelope, plates from
-the final key fields (clip = envelope-2.3, NOT Wing-0.8 — the
-308 clip opened 13 of 21 cutout corners; audit row 6), the
-shell field re-derived around the raised Main and the inboard
-plates, the USB right-wall pocket re-derived from the CURRENT
-assembly (the 308 coordinates do not carry over; the assembly
-is ~29 mm narrower), the EZmate route re-derived (no rim
-channel exists at the new rim width — the cable runs under
-Wing-R in a moulded floor corridor).
-
-Dropped vs 308, with reasons:
-- Wing-lap filler bands around the plates (Stage B idiom for
-  the FFC-channel lap): the overlap joint removes the channel
-  they baffled; the shell field now follows the plate edges
-  directly (0.30 gap), so the bands have no function left.
-- FFC provisions of every kind (D-069): no FFC channels, no
-  J_WING keep-outs, no field windows for FFC exits.
-
-Open inputs (NOT modelled, reservations only):
-- SW1 case-side button form (PO decision pending): the shell
-  field over SW1 (-15.5, +64.50) is left plain and
-  feature-free in a r6.0 disc; no plunger, no hole, no notch.
-  Field underside there is 9.50, i.e. a 2.30 mm height budget
-  over Main top (7.20) for whatever switch is chosen.
-- Centre light pipes (geometry not supplied): the three LED
-  positions (asm (-8, 13), (0, 13), (+8, 13)) are kept free
-  of bosses/holes in the shell field; no pipe is modelled.
-
-Outputs: hardware/case/issue-overlap-redesign/ (STEP/STL per
-part) and .caseovl-runtime/asm3d/ (BREP for verification).
+Key design updates vs case-redesign-overlap (baa56b42f):
+1. v6 outline construction of record: south arc R 29.9 about (0, 48),
+   Hermite blends to P5/P1 (+/-43.37, 53.34), straight shoulders to
+   termini (+/-146.61, 16.29), ha-splayed sides at 11.00 deg to north
+   flush Y = -64.37, R 3.0 corner fillets. Local board-plane inner-wall
+   relief pockets (Z 4.40..6.20) at the Wing thumb tips (+/-37.51, 54.21)
+   eliminate board interference while preserving the v6 outer outline.
+2. North-row battery package: shelf underside raised to Z = 15.35 across
+   X [-88.8, +88.8], Y [-64.37, -46.30] (+0.70 mm over cell top 14.65);
+   old centre-bay E/W walls, old bay 209 fins, old E/W shelf skirt fins
+   and old bay snap tongues retired.
+3. Power-board seating per e834bde68 Case Interface Spec: Fins 1-3
+   through Slots 1-3 (t=1.65, Z -0.65..10.50); 0.80 mm PETG keying
+   shrouds with O6.5 mm circular apertures at Fins 2 & 3 (Y -54.5,
+   Z 7.35); side-wall-bridged East Fin 4 (X 80.10..81.75, Y -59..-50,
+   Z 0.25..10.50, NO 4th PCB slot, TP1 probe-accessible); end stops at
+   X +/-88.0; discrete snap tongues on pad-free edge strips; clear
+   outer-end jumper envelopes & J1 vertical/southward harness exit
+   corridor to Main JBATT (23.2, 35.5).
+4. Main retention: H1/H2/H3 north bosses (Z 6.00) + continuous south
+   perimeter seating ledge + SW1/trackpad underside support posts
+   (no new south holes, per D-071).
+5. SW1 reservation moved to asm (-5.0, 70.0); shell-central and
+   trackpad-cover extended into the v6 R 29.9 south arc; cover bosses
+   at (45, 145, 225, 315) deg (315 clears JBATT + JPAD + plate-right).
+6. Wing tip bosses restored: 17R H2 (+9.83, -28.33) and 17L H4
+   (-9.83, -28.36) now clear of the relocated power board (4/4 bosses
+   per Wing, upper land r=2.50 inside O5.0 keepout).
+7. Fly DB relocated from eliminated right-wall pocket to north outer
+   wall west of power board (cx=-102.50, Y=-64.37, zero footprint
+   growth, bundled 170 mm Pico-EZmate cable fits in moulded floor
+   corridor to J4). Centre-bay north wall blocker priced in report.
+8. Carbon F-11: symmetric 3-piece bottom splits at X = +/-19.50
+   (centre-infill becomes 1 single solid) with 6x M2 vertical lap-joint
+   fasteners (F-11a); outer hinge-pin bores opened through to +/-11.2
+   (F-11b); Main cantilever supported by perimeter tray ledge + posts
+   (F-11c); shell-central fixing left as PO decision point (F-11d).
 """
 import build123d as bd
 from shapely.geometry import Polygon, MultiPolygon, Point, \
     LineString, box as sbox
-from shapely.ops import unary_union
+from shapely.affinity import rotate as _srot
+from shapely.ops import unary_union, nearest_points
+from scipy.interpolate import PchipInterpolator, CubicHermiteSpline
+import numpy as np
 import json, math, os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 INP = json.load(open(os.path.join(HERE, "inputs.json")))
 OUT = HERE
-ASM = os.path.expanduser(
-    "~/workspace/projects/he-piantor-caseredo/.caseovl-runtime/asm3d")
+ASM = os.path.join(REPO, ".bakeoff3-runtime", "asm3d")
 os.makedirs(ASM, exist_ok=True)
 
 # ---------------------------------------------------------------- Z
@@ -87,10 +71,11 @@ ZB, FLOOR = -2.65, -0.65        # case underside / floor top
 BB, BT = 4.70, 5.90             # Wing underside / top
 MB, MT = 6.00, 7.20             # Main underside / top (BB+1.30 step)
 PB, PT = 9.40, 10.90            # plate underside / top (= field top)
-FIELD_Z0 = 9.50                 # shell field underside (raised:
-                                # L1 top = MT+2.00 = 9.20, +0.30)
+FIELD_Z0 = 9.50                 # shell field underside
 KT = 22.00                      # keytop datum
 FLUSH_Y = -64.37                # north outline limit
+PWR_TOP = 0.15                  # power-board top (0.8 mm on FLOOR -0.65)
+SHELF_ROW_Z0 = 15.35            # shelf underside over north battery row
 
 # ---------------------------------------------------------------- 2D
 def spoly(pts, tol=0.02):
@@ -99,96 +84,202 @@ def spoly(pts, tol=0.02):
         p = p.buffer(0)
     return p.simplify(tol, preserve_topology=True) if tol else p
 
-MAIN = spoly(INP["main_outline"])
-WING_R = spoly(INP["wing_r_outline"])
-WING_L = spoly(INP["wing_l_outline"])
+MAIN = spoly(INP["main_outline"], tol=0.01)
+WING_R = spoly(INP["wing_r_outline"], tol=0.01)
+WING_L = spoly(INP["wing_l_outline"], tol=0.01)
+PWR = spoly(INP["pwr_outline"], tol=0.0)
 PAD_C0 = (0.0, 48.0)
 
-# Envelope (PO 2026-12-05; south portion revised PO
-# 2026-12-06 P4 — see REPORT-case-south-margin.md): straight
-# segments + one corner radius R 3.0 at every corner. The
-# north edge is the single flush line FLUSH_Y -64.37 across
-# the full width; the SOUTH portion no longer uses the
-# hexagon diagonals — it follows the board / key outlines at
-# a +3.2 mitre offset (stepped polygon), and the island front
-# is a 3-facet tangent figure (flat at Y 74.70 + two facets
-# tangent to the island disc's offset circle), so the island
-# disc sits 3.20 inside the front. Inner wall = envelope -
-# 2.0, so the south rim floor is 1.20 by construction.
-# Fillets: erode/dilate by R with round joins.
-# Decagon follow-up (D-070): the east vertical moves out
-# 143.55 -> 145.86 (= the west vertical's magnitude, so the
-# hex is X-symmetric) because Wing R's pose shifted +2.313
-# east (V1); without the move Wing R's rim collapses. Built
-# span becomes 291.72 x 139.07. The west vertical is
-# unchanged at -145.86.
-ENV_HEX = [(-145.86, FLUSH_Y), (145.86, FLUSH_Y), (145.86, 26.0),
-           (52.0, 74.70), (-52.0, 74.70), (-145.86, 26.0)]
+# ================================================================ V6 OUTLINE
+# Exact reproduction of render_north_battery_south_curve_v6.py
+OFF = 3.2
+WALL = 2.0
+TARGET = OFF + WALL
 ENV_R = 3.0
-from shapely.affinity import rotate as _srot
-def _swpoly(c, ang):
-    p = sbox(c[0] - 7.5, c[1] - 7.5, c[0] + 7.5, c[1] + 7.5)
+R_MAIN = 29.9
+TH_J = math.radians(55.0)
+
+def _find_seg(outline, a, b):
+    n = len(outline)
+    for i in range(n):
+        p, q = outline[i], outline[(i + 1) % n]
+        if (math.dist(p, a) < 0.05 and math.dist(q, b) < 0.05) or \
+           (math.dist(p, b) < 0.05 and math.dist(q, a) < 0.05):
+            return tuple(p), tuple(q)
+    raise ValueError(f"Wing segment {a}->{b} not found")
+
+def _offset_line(p, q, poly, dist=OFF):
+    d = np.array(q, float) - np.array(p, float)
+    d = d / np.linalg.norm(d)
+    mid = (np.array(p, float) + np.array(q, float)) / 2.0
+    cen = np.array(poly.centroid.coords[0])
+    n = np.array([d[1], -d[0]])
+    for cand in (n, -n):
+        pt = mid + cand * dist
+        if not Point(pt).within(poly) and \
+                np.linalg.norm(pt - cen) > np.linalg.norm(mid - cen):
+            n = cand
+            break
+    return np.array(p, float) + n * dist, d
+
+_WR_RAW = INP["wing_r_outline"]
+_LOW_A, _LOW_B = _find_seg(_WR_RAW, (107.515, 20.629), (140.890, 14.142))
+_OUT_A, _OUT_B = _find_seg(_WR_RAW, (142.470, 11.786), (132.743, -38.253))
+_LOW_P, _LOW_D = _offset_line(_LOW_A, _LOW_B, WING_R)
+_SID_P, _SID_D = _offset_line(_OUT_A, _OUT_B, WING_R)
+_t_ce = np.linalg.solve(np.column_stack([_SID_D, -_LOW_D]), _LOW_P - _SID_P)[0]
+CORNER_E = _SID_P + _t_ce * _SID_D
+_LOW_SLOPE = (_LOW_B[1] - _LOW_A[1]) / (_LOW_B[0] - _LOW_A[0])
+SPLICE_E = _SID_P + ((FLUSH_Y - _SID_P[1]) / _SID_D[1]) * _SID_D
+SLANT_DEG = math.degrees(math.atan2(abs(_SID_D[0]), abs(_SID_D[1])))
+
+def _rot_sq_poly(c, sz, ang):
+    h = sz / 2.0
+    p = sbox(c[0] - h, c[1] - h, c[0] + h, c[1] + h)
     return _srot(p, ang, origin=(c[0], c[1]))
-_U_S = unary_union(
-    [MAIN, WING_R, WING_L,
-     Point(-15.5, 64.5).buffer(6.0, resolution=32)] +
-    [_swpoly(c, -11.0) for c in INP["keys_r"]] +
-    [_swpoly(c, 11.0) for c in INP["keys_l"]])
-_OFF_S = _U_S.buffer(3.2, join_style=2)          # mitre offset
-_th = math.radians(55.0)
-_tx = 26.7 * math.sin(_th)
-_ty = PAD_C0[1] + 26.7 * math.cos(_th)
-_xi = _tx - math.cos(_th) * (74.70 - _ty) / math.sin(_th)
-_ex = _tx + math.cos(_th) * (_ty - 20.0) / math.sin(_th)
-_FRONT = Polygon([(-_xi, 74.70), (_xi, 74.70),
-                  (_ex, 20.0), (-_ex, 20.0)])
-_ENV_RAW = unary_union([
-    Polygon(ENV_HEX).intersection(sbox(-200, -200, 200, 26.0)),
-    _OFF_S.intersection(sbox(-200, 26.0, 200, 200)),
-    _FRONT])
-if isinstance(_ENV_RAW, MultiPolygon):
-    _ENV_RAW = max(_ENV_RAW.geoms, key=lambda g: g.area)
-_ENV_RAW = _ENV_RAW.simplify(0.15, preserve_topology=True)
-ENV = _ENV_RAW.buffer(-ENV_R, join_style=1) \
-    .buffer(ENV_R, join_style=1)
+
+_KEYNAME = {}
+for _fp in (INP["wing_r_fp"], INP["wing_l_fp"]):
+    for _nm, _d in _fp.items():
+        if _nm.startswith("U_H"):
+            _KEYNAME[tuple(np.round(_d["asm"], 1))] = _nm
+
+_CAPS = []
+_BODIES = []
+for _keys, _ang in ((INP["keys_r"], -11.0), (INP["keys_l"], 11.0)):
+    for _c in _keys:
+        _nm = _KEYNAME.get(tuple(np.round(_c, 1)), "?")
+        _CAPS.append((_nm, _c, _rot_sq_poly(_c, 16.5, _ang)))
+        _BODIES.append((_nm, _c, _rot_sq_poly(_c, 15.0, _ang)))
+
+_V2_PASS = [(-142.86, 26.0), (-31.8, 54.81), (0.0, 74.70),
+            (31.8, 54.81), (142.86, 26.0)]
+_v2f = PchipInterpolator([p[0] for p in _V2_PASS], [p[1] for p in _V2_PASS])
+_v2d = _v2f.derivative()
+_v2line = LineString([(x, float(_v2f(x)))
+                      for x in np.linspace(-142.86, 142.86, 2401)])
+_hc6_r_body = [b for nm, c, b in _BODIES if nm == "U_HC6" and c[0] > 0][0]
+_gp, _ = nearest_points(_v2line, _hc6_r_body)
+_GATE = (float(_gp.x), float(_gp.y))
+_M_X, _T_X, _T_Y0 = 85.0, 31.8, 54.81
+_KNOT_M = (_M_X, float(_v2f(_M_X)))
+
+def _build_curve_v5(R, delta):
+    J = (R * math.sin(TH_J), PAD_C0[1] + R * math.cos(TH_J))
+    mJ = -math.tan(TH_J)
+    hs = CubicHermiteSpline(
+        [J[0], _T_X, _GATE[0], _M_X, float(CORNER_E[0])],
+        [J[1], _T_Y0 + delta, _GATE[1] + delta, _KNOT_M[1] + delta, float(CORNER_E[1])],
+        [mJ, float(_v2d(_T_X)), float(_v2d(_GATE[0])), float(_v2d(_M_X)), _LOW_SLOPE])
+    xb = np.linspace(J[0], CORNER_E[0], 300)
+    blend_r = [(float(x), float(hs(x))) for x in xb]
+    tha = np.linspace(-TH_J, TH_J, 121)
+    arc = [(R * math.sin(t), PAD_C0[1] + R * math.cos(t)) for t in tha]
+    blend_l = [(-x, y) for x, y in reversed(blend_r)]
+    return [(-float(CORNER_E[0]), float(CORNER_E[1]))] + blend_l + arc \
+        + blend_r + [(float(CORNER_E[0]), float(CORNER_E[1]))]
+
+_lo, _hi = -3.0, 5.0
+for _ in range(60):
+    _mid = (_lo + _hi) / 2.0
+    _ln = LineString(_build_curve_v5(R_MAIN, _mid))
+    if min(_ln.distance(b) for _, _, b in _CAPS) < TARGET:
+        _lo = _mid
+    else:
+        _hi = _mid
+_DELTA_V5 = (_lo + _hi) / 2.0
+_CURVE_V5 = _build_curve_v5(R_MAIN, _DELTA_V5)
+_HC6_CAP = [cp for nm, c, cp in _CAPS if nm == "U_HC6" and c[0] > 0][0]
+_V5LINE = LineString(_CURVE_V5)
+_CAP_CORNER = sorted((_V5LINE.distance(Point(pt)), pt)
+                     for pt in list(_HC6_CAP.exterior.coords)[:-1])[0][1]
+_NP, _ = nearest_points(_V5LINE, Point(_CAP_CORNER))
+_DIR = np.array([_NP.x, _NP.y]) - np.array(_CAP_CORNER, float)
+_DIR = _DIR / np.linalg.norm(_DIR)
+P5_PT = tuple(np.array(_CAP_CORNER, float) + _DIR * (TARGET + 0.005))
+_LINE_SLOPE = (float(CORNER_E[1]) - P5_PT[1]) / (float(CORNER_E[0]) - P5_PT[0])
+
+_J_PT = (R_MAIN * math.sin(TH_J), PAD_C0[1] + R_MAIN * math.cos(TH_J))
+_hs6 = CubicHermiteSpline([_J_PT[0], P5_PT[0]], [_J_PT[1], P5_PT[1]],
+                          [-math.tan(TH_J), _LINE_SLOPE])
+_blend_r = [(float(x), float(_hs6(x))) for x in np.linspace(_J_PT[0], P5_PT[0], 60)]
+_seg_r = [(float(CORNER_E[0]), float(CORNER_E[1]))]
+_right_v6 = _blend_r + _seg_r
+_arc_v6 = [(R_MAIN * math.sin(t), PAD_C0[1] + R_MAIN * math.cos(t))
+           for t in np.linspace(-TH_J, TH_J, 97)]
+_left_v6 = [(-x, y) for x, y in reversed(_right_v6)]
+_curve_pts = _left_v6 + _arc_v6 + _right_v6
+_curve_clean = [_curve_pts[0]]
+for _p in _curve_pts[1:]:
+    if math.dist(_p, _curve_clean[-1]) > 1e-6:
+        _curve_clean.append(_p)
+
+V6_RAW = Polygon([
+    (float(SPLICE_E[0]), FLUSH_Y),
+    (-float(SPLICE_E[0]), FLUSH_Y),
+    (-float(CORNER_E[0]), float(CORNER_E[1])),
+] + _curve_clean).buffer(0)
+
+# Apply R 3.0 corner fillets at the 4 sharp corners (NW, NE, SE, SW)
+ENV = V6_RAW.buffer(-ENV_R, join_style=1, quad_segs=16) \
+            .buffer(ENV_R, join_style=1, quad_segs=16)
 if isinstance(ENV, MultiPolygon):
     ENV = max(ENV.geoms, key=lambda g: g.area)
-ENV_IN = ENV.buffer(-2.0)
-print(f"ENV span X {ENV.bounds[2]-ENV.bounds[0]:.2f} "
-      f"Y {ENV.bounds[3]-ENV.bounds[1]:.2f} "
+ENV = ENV.simplify(0.025, preserve_topology=True)
+ENV_IN = ENV.buffer(-WALL, join_style=1, quad_segs=16) \
+            .simplify(0.025, preserve_topology=True)
+
+print(f"V6_RAW area {V6_RAW.area:.2f} mm2  span "
+      f"{V6_RAW.bounds[2]-V6_RAW.bounds[0]:.2f} x {V6_RAW.bounds[3]-V6_RAW.bounds[1]:.2f}  "
+      f"CORNER_E ({CORNER_E[0]:.2f}, {CORNER_E[1]:.2f})  P5 ({P5_PT[0]:.2f}, {P5_PT[1]:.2f})")
+print(f"ENV(R3) area {ENV.area:.2f} mm2  span "
+      f"{ENV.bounds[2]-ENV.bounds[0]:.2f} x {ENV.bounds[3]-ENV.bounds[1]:.2f}  "
       f"bbox {[round(v, 2) for v in ENV.bounds]}")
 
-BAY = dict(x=30.25, yn=-64.37, ys=-0.37)
-CAV = dict(x=28.25, yn=-62.37, ys=-2.37)
-PBAY = dict(x=26.25, yn=-62.37, ys=-4.37, top=0.15)   # power board
-PB_PLAN = sbox(-PBAY["x"], PBAY["yn"], PBAY["x"], PBAY["ys"]) \
-    .buffer(0.3)
+# Power-board row envelope (asm X [-88, +88], Y [-62.2, -46.8], top Z 0.15)
+PWR_PLAN = PWR.buffer(0.30)
 
+# ================================================================ CAD HELPERS
 def prism2d(pts, z0, z1):
+    # drop closing duplicate if present and tiny segments
+    clean = []
+    for p in pts:
+        if not clean or math.hypot(p[0] - clean[-1][0], p[1] - clean[-1][1]) > 1e-4:
+            clean.append((float(p[0]), float(p[1])))
+    if len(clean) > 1 and math.hypot(clean[0][0] - clean[-1][0],
+                                     clean[0][1] - clean[-1][1]) < 1e-4:
+        clean.pop()
+    if len(clean) < 3:
+        return None
     area = 0.0
-    for i in range(len(pts)):
-        x0, y0 = pts[i]
-        x1, y1 = pts[(i + 1) % len(pts)]
+    for i in range(len(clean)):
+        x0, y0 = clean[i]
+        x1, y1 = clean[(i + 1) % len(clean)]
         area += x0 * y1 - x1 * y0
+    if abs(area) < 1e-6:
+        return None
     if area < 0:
-        pts = pts[::-1]
-    w = bd.Wire.make_polygon([bd.Vector(x, y, 0) for (x, y) in pts] +
-                             [bd.Vector(*pts[0], 0)])
+        clean = clean[::-1]
+    w = bd.Wire.make_polygon([bd.Vector(x, y, 0) for (x, y) in clean] +
+                             [bd.Vector(*clean[0], 0)])
     s = bd.extrude(bd.Face(w), z1 - z0)
     return s.moved(bd.Location((0, 0, z0)))
 
 def prism_poly(poly, z0, z1):
-    """Extrude a shapely (Multi)Polygon; holes become cuts."""
     if poly is None or poly.is_empty:
         return None
     polys = list(poly.geoms) if isinstance(poly, MultiPolygon) else [poly]
     solids = []
     for p in polys:
-        if p.area < 1e-6:
+        if p.area < 1e-5:
             continue
         s = prism2d(list(p.exterior.coords), z0, z1)
+        if s is None:
+            continue
         for ring in p.interiors:
-            s = s.cut(prism2d(list(ring.coords), z0 - 0.1, z1 + 0.1))
+            h = prism2d(list(ring.coords), z0 - 0.1, z1 + 0.1)
+            if h is not None:
+                s = s.cut(h)
         solids.append(s)
     if not solids:
         return None
@@ -204,6 +295,11 @@ def box(x0, x1, y0, y1, z0, z1):
 def cyl(cx, cy, r, z0, z1):
     return bd.Solid.make_cylinder(r, z1 - z0, bd.Plane(origin=(cx, cy, z0)))
 
+def xcyl(x0, x1, r, cy, cz):
+    return bd.Solid.make_cylinder(
+        r, x1 - x0, bd.Plane(origin=(x0, cy, cz),
+                             x_dir=(0, 1, 0), z_dir=(1, 0, 0)))
+
 def fuse(*ss):
     ss = [s for s in ss if s is not None]
     r = ss[0]
@@ -218,12 +314,17 @@ def cut(s, *cs):
     return s
 
 def vol(s):
+    if s is None:
+        return 0.0
     return s.volume if hasattr(s, "volume") else sum(x.volume for x in s)
 
 def report(name, s):
     bb = s.bounding_box()
-    print(f"{name:18s} vol {vol(s)/1000:9.2f}k  X {bb.min.X:8.2f}..{bb.max.X:8.2f}"
-          f"  Y {bb.min.Y:8.2f}..{bb.max.Y:8.2f}  Z {bb.min.Z:6.2f}..{bb.max.Z:6.2f}")
+    ns = len(s.solids()) if hasattr(s, "solids") else 1
+    print(f"{name:22s} solids={ns} vol {vol(s)/1000:8.2f}k  "
+          f"X {bb.min.X:8.2f}..{bb.max.X:8.2f}  "
+          f"Y {bb.min.Y:7.2f}..{bb.max.Y:7.2f}  "
+          f"Z {bb.min.Z:6.2f}..{bb.max.Z:6.2f}", flush=True)
     return s
 
 def as_solid(sh):
@@ -234,178 +335,224 @@ def as_solid(sh):
     return sh
 
 # ================================================================ ZONE PARAMS
-# (Stage B zone remodel, carried verbatim — the hinge zone depends
-# only on the bay/shelf, which did not move.)
-ZW_X = 21.4
+BAY = dict(x=30.25, yn=-64.37, ys=-0.37)
+CAV = dict(x=28.25, yn=-62.37, ys=-2.37)
 WALL_IN_Y = CAV["ys"]           # -2.37
 WALL_OUT_Y = BAY["ys"]          # -0.37
 LID_EDGE_Y = -0.57
-AX_Y, AX_Z = LID_EDGE_Y, 19.30  # hinge axis (PO plan 2: Z19.30)
+AX_Y, AX_Z = LID_EDGE_Y, 19.30  # hinge axis
 WRAP_R = 2.70
 RUN_CLR = 0.40
 BOSS_SPANS = [(0.5, 4.0), (8.9, 10.9)]
 KNUCKLE_SPANS = [(4.3, 8.6)]
-AXIAL_CLR = 0.30
-HINGE_END = 11.2
-WALL_SPLIT_L = -HINGE_END
 FIELD_Z1 = 10.90
-PAD_RABBET_R = 28.0
 STOP_HALF = 0.45
-STOP_Y0, STOP_Y1, STOP_TOP = 1.88, 3.38, 19.10   # ~94.5 deg contact
+STOP_Y0, STOP_Y1, STOP_TOP = 1.88, 3.38, 19.10
 
-# ================================================================ SLICES
-SLICES = {"right": (13.0, 200.0), "infill": (-6.0, 13.0),
-          "left": (-200.0, -6.0)}
+# Symmetric 3-piece bottom slices (Item 4 / F-11a):
+# centre-infill [-19.5, +19.5] is a SINGLE connected solid holding:
+#   - all 3 Main bosses (H1 0, H2 -13.5, H3 +13.5)
+#   - both Wing tip bosses (17R H2 +9.83, 17L H4 -9.83)
+#   - all 4 hinge bosses (+/-0.5..4.0, +/-8.9..10.9)
+#   - the entire latch receiver (X 5.6..18.4)
+SPLIT_X = 19.50
+SLICES = {
+    "left": (-200.0, -SPLIT_X),
+    "infill": (-SPLIT_X, SPLIT_X),
+    "right": (SPLIT_X, 200.0),
+}
 
 def slice_poly(name):
     x0, x1 = SLICES[name]
     return ENV.intersection(sbox(x0, -70, x1, 90))
 
-# ================================================================ TRAYS
-def wing_covers_band(wing, wx0, wx1, y):
-    """Does the Wing outline cover the bay E/W wall band at Y=y?"""
-    return wing.intersects(sbox(wx0, y - 1.0, wx1, y + 1.0))
+# ================================================================ BASE TRAYS
+# Local Wing thumb-tip inner-wall relief pocket (Item 1):
+# Wing R (37.514, 54.212) and Wing L (-37.507, 54.182) breach ENV_IN by
+# 1.012 / 0.982 mm (bare FR4, 8.27 mm from nearest copper). Relieve the
+# inner perimeter wall locally at board plane Z 4.40..6.20 (+0.30 plan
+# clearance) so 3D board x case == 0 while keeping the v6 outer outline.
+_WING_RELIEF_2D = unary_union([
+    WING_R.difference(ENV_IN),
+    WING_L.difference(ENV_IN),
+]).buffer(0.30, join_style=2)
+WING_RELIEF_3D = prism_poly(_WING_RELIEF_2D, 4.40, 6.20)
+
+# North-row power board channel parameters (e834bde68 Case Interface Spec):
+#   Board: asm X [-88.00, +88.00], Y [-62.20, -46.80], Z [-0.65, +0.15]
+#   Slots: [-82.65,-80.00], [-28.15,-25.50], [+26.35,+29.00] x Y [-59,-50]
+#   Fins 1-3 (t=1.65): [-82.15,-80.50], [-27.65,-26.00], [+26.85,+28.50]
+#   Keying shrouds (0.80 PETG, O6.5 @ Y=-54.5, Z=7.35):
+#     Fin 2: [-28.75,-27.95]; Fin 3: [+25.75,+26.55], Z [0.25, 10.50]
+#   East Fin 4 (no 4th slot): [+80.10,+81.75], Y [-59,-50], Z [0.25, 10.50]
+#   South channel rail: Y [-46.80, -45.30], Z [FLOOR, 3.00], X [-86.0, +79.5]
+#   Snap tongues: local Y [0,0.5] / [14.9,15.4] -> asm [-62.2,-61.7] / [-47.3,-46.8]
+#     at X spans [-68,-60], [-10,-2], [+42,+50], Z [0.15, 0.95]
 
 def build_base(name):
-    """Slab + perimeter ring + bay walls for one X slice."""
-    sgn = 1 if name == "right" else (-1 if name == "left" else 0)
+    x0, x1 = SLICES[name]
     sl = slice_poly(name)
     parts = [prism_poly(sl, ZB, FLOOR)]
     ring = sl.intersection(ENV.difference(ENV_IN))
-    # generic ring, but the bay north span is rebuilt segmented below
+    # Bay north span |X| <= 30.25 rebuilt with Stage B heights (15.15 / 7.80)
     ring = ring.difference(sbox(-BAY["x"], BAY["yn"] - 0.1,
                                 BAY["x"], CAV["yn"] + 0.1))
     parts.append(prism_poly(ring, FLOOR, PT))
-    # bay north wall segments (Stage B tops: 15.15 / 7.80 middle)
     for (na, nb, ntop) in [(-30.25, -7.50, 15.15), (-7.50, 7.50, 7.80),
                            (7.50, 30.25, 15.15)]:
-        q0, q1 = max(na, SLICES[name][0]), min(nb, SLICES[name][1])
+        q0, q1 = max(na, x0), min(nb, x1)
         if q1 > q0:
             parts.append(box(q0, q1, BAY["yn"], CAV["yn"], ZB, ntop))
-    # bay south wall (hinge span |X|<=10.90 at 15.15; sills 4.45).
-    # On the left, the wall west of WALL_SPLIT_L belongs to infill.
-    for (sa, sb, stop) in [(-30.25, -10.90, 4.45), (-10.90, 10.90, 15.15),
-                           (10.90, 30.25, 4.45)]:
-        lo = max(sa, SLICES[name][0])
-        hi = min(sb, SLICES[name][1])
-        if name == "left":
-            hi = min(hi, WALL_SPLIT_L)
-        if name == "infill":
-            lo = max(lo, WALL_SPLIT_L)
+    # Bay south wall (hinge span |X| <= 10.90 at 15.15; flanking sills at 4.45
+    # retired beyond |X| = 10.90 except short support shoulder to |X| = 12.50,
+    # keeping vacated bay open and clearing Wings at X = +/-11.7)
+    for (sa, sb, stop) in [(-10.90, 10.90, 15.15)]:
+        lo, hi = max(sa, x0), min(sb, x1)
         if hi > lo:
             parts.append(box(lo, hi, CAV["ys"], BAY["ys"], FLOOR, stop))
-    # bay E/W walls (tray slices only): stepped sills; where the
-    # Wing covers the band the top is 2.45 (board underside 4.70,
-    # underside bodies bottom ~3.70), else Stage B caps.
-    if sgn != 0:
-        wing = WING_R if sgn > 0 else WING_L
-        wx0, wx1 = (CAV["x"], BAY["x"]) if sgn > 0 else (-BAY["x"], -CAV["x"])
-        y = CAV["yn"]
-        while y < CAV["ys"]:
-            y1 = min(y + 2.0, CAV["ys"])
-            if wing_covers_band(wing, wx0, wx1, (y + y1) / 2):
-                top = 2.45
-            elif y < -59.62:
-                top = 9.15
-            elif y < -47.0:
-                top = 7.40
-            else:
-                top = 4.45
-            parts.append(box(wx0, wx1, y, y1, FLOOR, top))
-            y = y1
-        # fixing tongues on the E/W wall inner face
-        tx0, tx1 = (25.75, CAV["x"]) if sgn > 0 else (-CAV["x"], -25.75)
-        for ty in (-50.0, -20.0):
-            parts.append(box(tx0, tx1, ty - 3.0, ty + 3.0,
-                             PBAY["top"], 1.15))
-    # 209 fins (sliced at part boundaries, Stage B layout)
-    if name == "right":
-        parts.append(box(13.0, 22.00, -8.37, -6.72, FLOOR, 10.5))
-    elif name == "left":
-        parts.append(box(-22.00, -13.0, -8.37, -6.72, FLOOR, 10.5))
-        parts.append(box(-8.0, -6.0, -62.02, -60.37, FLOOR, 10.5))
-    elif name == "infill":
-        parts.append(box(-6.0, 8.0, -62.02, -60.37, FLOOR, 10.5))
-        parts.append(box(7.0, 13.0, -8.37, -6.72, FLOOR, 10.5))
-    return fuse(*[p for p in parts if p is not None])
 
-# Wing underside (B.Cu) body classes: keep-out radius around the
-# footprint centre (ledge must not touch a hanging body).
+    # --- North-row power board channel features (Item 3) ---
+    # South channel rail (backing pwr-row south edge, clear of J1 exit X>=79.5)
+    rlo, rhi = max(-86.0, x0), min(79.5, x1)
+    if rhi > rlo:
+        parts.append(box(rlo, rhi, -46.80, -45.30, FLOOR, 3.00))
+    # Snap tongues on pad/via-free strips (0.50 mm overhang, Z 0.15..0.95)
+    for (ta, tb) in [(-68.0, -60.0), (-10.0, -2.0), (42.0, 50.0)]:
+        lo, hi = max(ta, x0), min(tb, x1)
+        if hi > lo:
+            # North strip Y [-62.20, -61.70] backed into north wall -62.37
+            parts.append(box(lo, hi, -62.45, -61.70, PWR_TOP, 0.95))
+            # South strip Y [-47.30, -46.80] backed into south rail -46.80
+            parts.append(box(lo, hi, -47.30, -46.70, PWR_TOP, 0.95))
+    # End stops at X = +/-88.0 (Z FLOOR..3.00, clear of Wings at Z=4.70)
+    if name == "left":
+        parts.append(box(-89.50, -88.00, -62.37, -46.80, FLOOR, 3.00))
+        # Fin 1 (through Slot 1) & Fin 2 (through Slot 2)
+        parts.append(box(-82.15, -80.50, -59.00, -50.00, FLOOR, 10.50))
+        parts.append(box(-27.65, -26.00, -59.00, -50.00, FLOOR, 10.50))
+    elif name == "right":
+        parts.append(box(88.00, 89.50, -62.37, -46.80, FLOOR, 3.00))
+        # Fin 3 (through Slot 3)
+        parts.append(box(26.85, 28.50, -59.00, -50.00, FLOOR, 10.50))
+        # East Fin 4 (Case Interface Spec 1 — NO 4th PCB slot, Z 0.25..10.50)
+        parts.append(box(80.10, 81.75, -59.00, -50.00, 0.25, 10.50))
+        # North bridge arm into north wall (clears F1 X>=82.00 & PCB Z=0.15)
+        parts.append(box(80.10, 81.75, -62.60, -59.00, 0.25, 10.50))
+        # South offset tie stepping east around TP1 (80.95,-48.50) to south floor
+        # (clears TP1 probe zone, clears J1 X>=83.23, clears Wing R Z=4.70)
+        parts.append(box(80.10, 82.85, -50.80, -49.60, 0.25, 4.40))
+        parts.append(box(81.75, 82.85, -50.00, -45.30, 0.25, 4.40))
+        parts.append(box(81.75, 82.85, -46.80, -45.30, FLOOR, 0.30))
+
+    base = fuse(*[p for p in parts if p is not None])
+
+    # Keying shrouds on Fins 2 & 3 (Case Interface Spec 2: 0.80 mm PETG,
+    # O6.5 mm circular aperture at asm Y=-54.50, Z=7.35; top Z=11.50 gives
+    # a solid 0.90 mm closed top arch over the O6.5 circle while staying
+    # +3.85 mm below the 15.35 shelf ceiling)
+    if name == "left":
+        sh2 = fuse(
+            box(-28.75, -27.95, -62.60, -45.30, 0.25, 11.50),
+            box(-28.75, -27.95, -46.80, -45.30, FLOOR, 0.30),
+        )
+        sh2 = cut(sh2, xcyl(-29.0, -27.7, 3.25, -54.50, 7.35))
+        base = fuse(base, sh2)
+    elif name == "right":
+        sh3 = fuse(
+            box(25.75, 26.55, -62.60, -45.30, 0.25, 11.50),
+            box(25.75, 26.55, -46.80, -45.30, FLOOR, 0.30),
+        )
+        sh3 = cut(sh3, xcyl(25.5, 26.8, 3.25, -54.50, 7.35))
+        base = fuse(base, sh3)
+
+    # Apply local Wing thumb-tip inner-wall relief pocket (Z 4.40..6.20)
+    if WING_RELIEF_3D is not None:
+        base = cut(base, WING_RELIEF_3D)
+    return base
+
+# Wing underside (B.Cu) body classes
 BCU_R = {"TMAG": 1.5, "capacitor": 1.6, "mux": 3.6}
+BCU_H = {"TMAG": 0.5, "capacitor": 0.9, "mux": 1.0}
 
 def add_seats(t, name):
-    """Wing ledges + H bosses and Main H bosses for one slice.
-
-    Wing seats stay at BB (4.70); Main seats rise to MB (6.00) —
-    the 1.30 step is absorbed here, nowhere else. Ledge segments
-    over the power-board envelope are cut away (the PB occupies
-    Z -2.50..0.15 there; a ledge to 4.70 cannot stand on it),
-    and a Wing H boss whose centre falls on the PB envelope is
-    omitted (measured obstruction, see report): Wing R H2 and
-    Wing L H4 get no boss; those holes stay unused.
-    """
+    """Wing ledges + 4/4 Wing H bosses + Main H1/H2/H3 bosses + Main south seat."""
     sl = slice_poly(name)
     x0, x1 = SLICES[name]
     for sgn, wing, fps in ((+1, WING_R, INP["wing_r_fp"]),
                            (-1, WING_L, INP["wing_l_fp"])):
+        # Trim Wing ledge over PWR_PLAN (Carbon F-07.3 plan-only overlap
+        # 0.188 / 0.219 mm at X=+/-87..88) and inside ENV_IN
         ledge = wing.difference(wing.buffer(-3.5)).intersection(sl)
-        ledge = ledge.difference(PB_PLAN)
+        ledge = ledge.difference(PWR_PLAN).intersection(ENV_IN)
         lp = prism_poly(ledge, FLOOR, BB)
         if lp is not None:
-            # keep-outs for underside bodies in the ledge band
             for ref, info in fps.items():
                 if info["layer"] != "B.Cu" or ref.startswith("TP"):
                     continue
-                r = BCU_R.get(info["fp"].split(":")[-1]
-                              if ":" in info["fp"] else info["fp"],
-                              None)
-                if r is None:
-                    r = BCU_R.get("TMAG") if "TMAG" in info["fp"] else \
-                        (BCU_R["capacitor"] if info["fp"] == "capacitor"
-                         else BCU_R["mux"] if info["fp"] == "mux" else 2.0)
+                fp = info["fp"]
+                cls = "TMAG" if "TMAG" in fp else (
+                    "capacitor" if "capacitor" in fp else (
+                        "mux" if "mux" in fp else fp))
+                r = BCU_R.get(cls, 2.0)
                 cx, cy = info["asm"]
                 if Point(cx, cy).buffer(r + 0.3).intersects(ledge):
                     lp = cut(lp, cyl(cx, cy, r + 0.3, FLOOR - 0.1, BB + 0.1))
             t = fuse(t, lp)
+        # All 4/4 Wing mounting bosses (Item 6: 17R H2 & 17L H4 restored!)
         for ref, info in fps.items():
             if not ref.startswith("H"):
                 continue
             cx, cy = info["asm"]
             if not (x0 <= cx <= x1):
                 continue
-            if Point(cx, cy).intersects(PB_PLAN):
-                print(f"  boss omitted (power board): {name} {ref} "
-                      f"at ({cx:.2f}, {cy:.2f})")
-                continue
-            t = fuse(t, cyl(cx, cy, 4.0, FLOOR, BB))
+            # Tip holes (17R H2, 17L H4) use r=2.50 upper land matching O5.0
+            # PCB keepout, stepped from r=3.50 base below Z 3.70 for stiffness.
+            is_tip = (sgn > 0 and ref == "H2") or (sgn < 0 and ref == "H4")
+            if is_tip:
+                boss_s = fuse(cyl(cx, cy, 3.5, FLOOR, 3.70),
+                              cyl(cx, cy, 2.5, 3.70, BB))
+                boss_s = cut(boss_s, cyl(cx, cy, 1.0, 0.50, BB + 0.1))
+                print(f"  Wing tip boss restored: {name} {ref} at ({cx:.2f}, {cy:.2f})")
+            else:
+                # Outer bosses: r=3.5 keeps clean margin to split X=+/-19.5
+                r_b = 3.5 if abs(abs(cx) - SPLIT_X) < 5.0 else 4.0
+                boss_s = cut(cyl(cx, cy, r_b, FLOOR, BB),
+                             cyl(cx, cy, 1.0, 0.50, BB + 0.1))
+            t = fuse(t, boss_s)
+
+    # Main H1/H2/H3 bosses (Item 4: all 3 in centre-infill at MB = 6.00).
+    # H2/H3 at (+/-13.5, 8.5) sit only 0.33 mm inboard of Wing L/R edges:
+    # relieve the boss by Wing + 0.25 in Z [BB, MB+0.1] so the boss steps
+    # cleanly at BB = 4.70 under the Wings (0.000 mm3 Wing interference)
+    # while supporting Main at MB = 6.00 on the inboard D-face.
+    _wing_clr = prism_poly(unary_union([WING_R, WING_L]).buffer(0.25), BB, MB + 0.1)
     for ref, info in INP["main_fp"].items():
         if not ref.startswith("H"):
             continue
         cx, cy = info["asm"]
         if x0 <= cx <= x1:
-            t = fuse(t, cyl(cx, cy, 4.0, FLOOR, MB))
+            mb = cut(cyl(cx, cy, 3.5, FLOOR, MB),
+                     cyl(cx, cy, 1.0, 1.00, MB + 0.1))
+            if ref in ("H2", "H3") and _wing_clr is not None:
+                mb = cut(mb, _wing_clr)
+            t = fuse(t, mb)
+
+    # Main south tray seating ledge + SW1/trackpad support posts (Item 4 / F-11c):
+    # Main's south half is held in compression by a 2.5 mm perimeter seating
+    # ledge along the unlapped south boundary (Y >= 52.8) plus two underside
+    # support posts at (0, 48.0) and (-5.0, 64.0) (Main B.Cu has ZERO
+    # components outside JINT_L/R).
+    main_unlap = MAIN.difference(unary_union([WING_R, WING_L]).buffer(0.8))
+    main_south_rim = main_unlap.difference(MAIN.buffer(-2.5)) \
+                               .intersection(sbox(-40.0, 53.0, 40.0, 75.0)) \
+                               .intersection(sl)
+    ms_solid = prism_poly(main_south_rim, FLOOR, MB)
+    if ms_solid is not None:
+        t = fuse(t, ms_solid)
+    if name == "infill":
+        for (px, py) in [(0.0, 48.0), (-5.0, 64.0)]:
+            t = fuse(t, cyl(px, py, 3.0, FLOOR, MB))
     return t
-
-# The bay's south cell-stop fins (Stage B, tops 10.5) now stand
-# partly UNDER the inboard Wing strips (the Wing occupies
-# 4.70..5.90 over the bay's SE/SW corners): cap the fins at 4.40
-# where the Wing plan crosses the fin row (0.30 under the Wing
-# underside). Applied to the base BEFORE seats are added, so
-# the Wing ledges (which also cross the fin row) keep their
-# full 4.70 seat height.
-_fin_zone = unary_union([WING_R, WING_L]).intersection(
-    sbox(-23.0, -8.47, 23.0, -6.62))
-FIN_TRIM = prism_poly(_fin_zone, 4.40, 6.20)
-
-def fin_trim(t):
-    return cut(t, FIN_TRIM) if FIN_TRIM is not None else t
-
-# Wing underside (B.Cu) keep-out pass, applied AFTER the seats:
-# the ledge keep-outs (in add_seats) do not cover the H bosses
-# or the capped fins — a MUX body can hang over a boss (measured:
-# U_MUX_C 5.10 mm from the Wing R H1 hole centre). Cut every
-# B.Cu body's envelope (+0.30) out of the finished seat stack.
-BCU_H = {"TMAG": 0.5, "capacitor": 0.9, "mux": 1.0}
 
 def bcu_keepouts(t, name):
     x0, x1 = SLICES[name]
@@ -414,7 +561,9 @@ def bcu_keepouts(t, name):
             if info["layer"] != "B.Cu" or ref.startswith("TP"):
                 continue
             fp = info["fp"]
-            cls = "TMAG" if "TMAG" in fp else fp
+            cls = "TMAG" if "TMAG" in fp else (
+                "capacitor" if "capacitor" in fp else (
+                    "mux" if "mux" in fp else fp))
             r = BCU_R.get(cls, 2.0)
             h = BCU_H.get(cls, 1.0)
             cx, cy = info["asm"]
@@ -423,183 +572,183 @@ def bcu_keepouts(t, name):
             t = cut(t, cyl(cx, cy, r + 0.3, BB - h - 0.3, BB + 0.05))
     return t
 
-tray_r = bcu_keepouts(add_seats(fin_trim(build_base("right")),
-                                "right"), "right")
-tray_r = report("tray-right", tray_r)
-tray_l = bcu_keepouts(add_seats(fin_trim(build_base("left")),
-                                "left"), "left")
-tray_l = report("tray-left", tray_l)
+tray_r = bcu_keepouts(add_seats(build_base("right"), "right"), "right")
+tray_l = bcu_keepouts(add_seats(build_base("left"), "left"), "left")
+infill = bcu_keepouts(add_seats(build_base("infill"), "infill"), "infill")
 
-# ================================================================ INFILL
-infill = bcu_keepouts(add_seats(fin_trim(build_base("infill")),
-                                "infill"), "infill")
-# slide-switch mounting pad on the bay south wall inner face
-# (Stage B position; power switch is off-board, bay unchanged)
+# Slide-switch mounting pad on the bay south wall inner face (異議-02)
 infill = fuse(infill, box(-4.5, 4.5, -3.37, -2.37, 2.2, 8.8))
+
+# ================================================================ F-11(a) 3-PIECE SEAM FASTENERS
+# 6x M2 vertical lap-joint fasteners across the two symmetric seams X = +/-19.50
+# at clear stations Y = -40.0, -20.0, +58.0 (all verified clear of PWR, Wings,
+# Main, B.Cu bodies and cable corridors).
+# Geometry: infill carries a 4.0 mm tab extending outward across X = +/-19.50
+# at Z = -1.65..+3.20 with M2 pilot r=0.85; outer tray retains its continuous
+# bottom lap floor Z = ZB..-1.65 under the tab with M2 countersunk hole
+# (r=1.1 through, r=2.0 csk) and a matching pocket (+0.15 clearance) above.
+SEAM_YS = (-40.0, -20.0, 58.0)
+for sgn, tname in ((-1, "left"), (+1, "right")):
+    sx = sgn * SPLIT_X
+    for sy in SEAM_YS:
+        tx0, tx1 = (sx, sx + 4.0) if sgn > 0 else (sx - 4.0, sx)
+        px0, px1 = (sx - 0.05, sx + 4.15) if sgn > 0 else (sx - 4.15, sx + 0.05)
+        hx = sx + sgn * 2.0
+        # Tab fused to infill (with 0.15 mm clearance above tray's -1.65 lap)
+        tab = box(tx0, tx1, sy - 3.5, sy + 3.5, -1.50, 3.20)
+        tab = cut(tab, cyl(hx, sy, 0.85, -1.55, 2.80))
+        infill = fuse(infill, tab)
+        # Pocket + bottom M2 through/countersunk hole in outer tray
+        pocket = box(px0, px1, sy - 3.65, sy + 3.65, -1.65, 3.35)
+        hole = fuse(cyl(hx, sy, 1.1, ZB - 0.1, -1.55),
+                    cyl(hx, sy, 2.0, ZB - 0.1, ZB + 0.70))
+        if sgn > 0:
+            tray_r = cut(tray_r, pocket, hole)
+        else:
+            tray_l = cut(tray_l, pocket, hole)
+
+tray_r = report("tray-right", tray_r)
+tray_l = report("tray-left", tray_l)
 infill = report("centre-infill", infill)
 
-# ================================================================ USB POCKET (tray-right)
-# Re-derived from the CURRENT assembly (study 2026-12-03 rules,
-# PO-confirmed local-floor datum, seat Z 3.00):
-# - Wing-R east edge max X over the pocket span (Y -52.79..-27.21,
-#   the study's 25.58 mm NE-shoulder span kept): measured on the
-#   final outline in extract (134.89 after the D-070 V1 shift;
-#   132.49 before it). Fly west face is placed 1.96 mm east of
-#   it (the study's as-derived gap).
-# - Fly 23.57 (Y) x 8.30 (X) x 1.59; USB-C mouth 0.235 proud of
-#   the east face; wall face 0.30 east of the mouth. Result:
-#   wall face 145.68 < ENV max X 145.86 — the pocket fits inside
-#   the envelope with NO local footprint growth (pre-D-070:
-#   143.29 < 143.55, same relation).
-_pk_span = sbox(100.0, -52.79, 200.0, -27.21)
-WING_E = WING_R.intersection(_pk_span).bounds[2]
-FLY_CY = -40.00
-FLY_W = WING_E + 1.96                 # Fly west face
-FLY_E = FLY_W + 8.30                  # Fly east face
-FLY_CX = FLY_W + 4.15
-MOUTH_X = FLY_E + 0.235
-WALL_X = MOUTH_X + 0.30               # pocket wall outer face
-FLY_N, FLY_S = FLY_CY - 11.785, FLY_CY + 11.785
-EZ_X = FLY_CX - 1.12                  # EZmate centre (asm)
-print(f"pocket: WingE {WING_E:.2f} Fly {FLY_W:.2f}..{FLY_E:.2f} "
-      f"mouth {MOUTH_X:.2f} wall {WALL_X:.2f} (ENV max "
-      f"{ENV.bounds[2]:.2f})")
-pk = [box(FLY_W, FLY_CX + 1.64, FLY_CY - 3.8, FLY_CY + 3.8,
-          FLOOR, 0.00),                                   # connector floor
-      box(MOUTH_X - 0.055, WALL_X, FLY_N - 1.0, FLY_S + 1.0,
-          ZB, PT),                                        # east wall
-      box(FLY_W - 1.0, WALL_X, FLY_N - 1.0, FLY_N, ZB, PT),   # north wall
-      box(FLY_W - 1.0, WALL_X, FLY_S, FLY_S + 1.0, ZB, PT)]   # south wall
-for hy in (FLY_CY - 9.50, FLY_CY + 9.50):                     # seat ledges
-    pk.append(box(FLY_W + 1.15, FLY_E - 1.15, hy - 3.0, hy + 3.0,
-                  FLOOR, 3.00))
-tray_r = fuse(tray_r, *pk)
-tray_r = cut(tray_r,
-             # board-edge slot through wall + rim ring (clears
-             # shell legs at board bottom -0.45 -> Z 2.55; the
-             # cuts start 1.50 west of the Fly east face because
-             # the envelope rim ring (X >= ENV_IN east) crosses
-             # the board/shell plan zone here)
-             box(FLY_E - 1.50, WALL_X + 0.05, FLY_N - 0.5,
-                 FLY_S + 0.5, 2.50, 5.10),
-             # USB-C opening W14 x H5.5 centred (Y -40, Z 6.30)
-             box(FLY_E - 1.50, WALL_X + 0.05, FLY_CY - 7.0,
-                 FLY_CY + 7.0, 3.55, 9.05))
-# NOTE: no cavity-west cut (the 308 build needed one for its rim
-# wall): here the envelope rim ring at the pocket latitudes lies
-# inside the east wall band (X >= 141.55) and never crosses the
-# cavity; the cable exits west between the N/S walls, under
-# Wing-R, into the moulded floor corridor.
-for hy in (FLY_CY - 9.50, FLY_CY + 9.50):                     # screw pilots
-    tray_r = cut(tray_r, cyl(FLY_CX, hy, 1.1, 0.50, 3.05))
-tray_r = report("tray-right+usb", tray_r)
+# ================================================================ FLY DB POCKET (tray-left, north outer wall)
+# Item 8 (Carbon F-04): v6 ha-splayed east wall eliminated the old right-wall
+# pocket, and the north battery row (X [-88,+88], Y [-62.2,-46.8], Z [-0.65,14.65])
+# hard-blocks the centre-bay north wall. Implemented priced Alternative D:
+# north outer wall, west of the power board (cx = -102.50, Y = -64.37,
+# facing NORTH) — zero footprint growth, +3.34 mm clear of Wing L, +2.72 mm
+# clear of pwr-row, zero east-end harness crowding, and bundled 170 mm
+# Pico-EZmate cable fits cleanly to Main J4 (0, 20.0)!
+FLY_CX = -102.50
+FLY_W = FLY_CX - 11.785       # -114.285
+FLY_E = FLY_CX + 11.785       #  -90.715
+WALL_Y = FLUSH_Y              #  -64.370
+MOUTH_Y = WALL_Y + 0.300      #  -64.070
+FLY_N = MOUTH_Y + 0.235       #  -63.835
+FLY_S = FLY_N + 8.300         #  -55.535
+FLY_CY = FLY_N + 4.150        #  -59.685
+EZ_X = FLY_CX                 # -102.500
+EZ_Y = FLY_CY + 1.120         #  -58.565
+print(f"Fly north-west pocket: X {FLY_W:.2f}..{FLY_E:.2f}, Y {FLY_N:.2f}..{FLY_S:.2f}, "
+      f"mouth Y {MOUTH_Y:.2f}, wall Y {WALL_Y:.2f}")
 
-# ================================================================ EZmate ROUTE
-# The 308 rim channel does not exist here: the Wing->wall rim is
-# 1.20 mm, far too narrow for a cable. Route re-derived under
-# Wing-R at floor level (Wing underside bodies bottom ~3.70;
-# cable top <= 1.55): pocket -> west under the Wing -> under the
-# joint band -> rise over Main's north edge west of the band ->
-# J4 (plug point (0, 19.2)). The corridor (r3.5 around the
-# centreline) is moulded as a notch through the Wing ledge ring
-# (floor kept, channel top Z 1.60). Centreline length ~155 mm;
-# +15% ~178 mm < 300 mm cable (Molex 0369200403).
-ROUTE = [(EZ_X, FLY_CY), (110.0, -30.0), (70.0, 0.0),
-         (34.0, 24.0), (24.0, 12.0), (10.0, 8.0)]
-_corr = LineString(ROUTE).buffer(3.5, resolution=16)
-_notch = prism_poly(_corr, FLOOR, 1.60)
-tray_r = cut(tray_r, _notch)
-infill = cut(infill, _notch)
-print("route centreline length:",
-      round(LineString(ROUTE).length, 1), "mm (+15% =",
-      round(LineString(ROUTE).length * 1.15, 1), ")")
+pk = [
+    # connector floor pad under EZmate housing (top Z 0.00)
+    box(FLY_CX - 3.8, FLY_CX + 3.8, FLY_CY - 1.64, FLY_S, FLOOR, 0.00),
+    # west & east pocket containment walls
+    box(FLY_W - 1.0, FLY_W, WALL_Y, FLY_S + 1.0, ZB, PT),
+    box(FLY_E, FLY_E + 1.0, WALL_Y, FLY_S + 1.0, ZB, PT),
+]
+# two M2 seat ledges at Z = 3.00 under Fly holes (cx +/- 9.50)
+for hx in (FLY_CX - 9.50, FLY_CX + 9.50):
+    pk.append(box(hx - 2.2, hx + 2.2, FLY_N + 1.15, FLY_S - 1.15, FLOOR, 3.00))
+tray_l = fuse(tray_l, *pk)
+tray_l = cut(
+    tray_l,
+    # board-edge slot through north wall (clears shell legs to Z 2.55)
+    box(FLY_W - 0.5, FLY_E + 0.5, WALL_Y - 0.05, FLY_N + 1.50, 2.50, 5.10),
+    # USB-C opening W14 x H5.5 centred at (X = FLY_CX, Z = 6.30)
+    box(FLY_CX - 7.0, FLY_CX + 7.0, WALL_Y - 0.05, FLY_N + 1.50, 3.55, 9.05),
+)
+for hx in (FLY_CX - 9.50, FLY_CX + 9.50):
+    tray_l = cut(tray_l, cyl(hx, FLY_CY, 1.1, 0.50, 3.05))
+tray_l = report("tray-left+usb", tray_l)
+
+# ================================================================ CABLE CORRIDORS
+# 1. EZmate corridor (Fly north-west -> under Wing L -> bay south wall gap
+#    X=-6.5 -> rise over Main north edge -> J4 (0, 20.0)):
+#    2D centreline ~139 mm (+8 mm Z rise = ~147 mm; *1.15 = ~160 <= 170 mm stock!)
+EZ_ROUTE_FLOOR = [
+    (EZ_X, EZ_Y), (-96.0, -44.0), (-50.0, -24.0),
+    (-15.0, -6.0), (-6.5, -2.5), (-6.5, 4.0),
+]
+EZ_ROUTE_FULL = EZ_ROUTE_FLOOR + [(0.0, 20.0)]
+_ez_corr = LineString(EZ_ROUTE_FLOOR[:-2]).buffer(3.2, resolution=4)
+_ez_pass = LineString(EZ_ROUTE_FLOOR[-3:]).buffer(2.0, resolution=4)
+_ez_notch = fuse(prism_poly(_ez_corr, FLOOR, 1.60),
+                 prism_poly(_ez_pass, FLOOR, 1.60))
+tray_l = cut(tray_l, _ez_notch)
+infill = cut(infill, _ez_notch)
+
+# 2. Battery harness corridor (Item 3 / D-072):
+#    Power board J1 (+83.03, -50.475) exits southward along board Y ->
+#    drops under Wing R -> bay south wall gap X=+6.5 -> rises over Main
+#    north edge between H1 and H3 -> Main JBATT (+23.20, +35.50).
+BATT_ROUTE_FLOOR = [
+    (83.03, -47.60), (83.03, -44.0), (50.0, -22.0),
+    (16.0, -6.0), (6.5, -2.5), (6.5, 4.0),
+]
+BATT_ROUTE_FULL = [(83.03, -50.475)] + BATT_ROUTE_FLOOR + [(23.20, 35.50)]
+_bt_corr = LineString(BATT_ROUTE_FLOOR[:-2]).buffer(2.6, resolution=4)
+_bt_pass = LineString(BATT_ROUTE_FLOOR[-3:]).buffer(2.0, resolution=4)
+_bt_notch = fuse(prism_poly(_bt_corr, FLOOR, 1.80),
+                 prism_poly(_bt_pass, FLOOR, 1.80))
+tray_r = cut(tray_r, _bt_notch)
+infill = cut(infill, _bt_notch)
+
+print(f"EZmate route 2D len: {LineString(EZ_ROUTE_FULL).length:.1f} mm "
+      f"(+15% = {LineString(EZ_ROUTE_FULL).length * 1.15:.1f} <= 170.0 mm)")
+print(f"JBATT  route 2D len: {LineString(BATT_ROUTE_FULL).length:.1f} mm "
+      f"(straight-line 104.74 mm)")
 
 # ================================================================ HINGE BOSSES (infill)
-# Stage B zone-remodel construction, verbatim except the swept
-# envelopes are sampled at 1 deg (audit row 7: finer trim).
-def xcyl(x0, x1, r, cy=AX_Y, cz=AX_Z):
-    return bd.Solid.make_cylinder(
-        r, x1 - x0, bd.Plane(origin=(x0, cy, cz),
-                             x_dir=(0, 1, 0), z_dir=(1, 0, 0)))
-
 def rot_ax(s, deg):
     return s.moved(bd.Location((0, AX_Y, AX_Z))
                    * bd.Location((0, 0, 0), (deg, 0, 0))
                    * bd.Location((0, -AX_Y, -AX_Z)))
 
-def swept_env(s):
-    r = s
-    for d in list(range(1, 96)) + [95]:
-        r = fuse(r, rot_ax(s, float(d)))
-    return r
+def swept_box_x(xa, xb, y0, y1, z0, z1):
+    """Exact 2D (Y,Z) sweep of a box rotated 0..95 deg about (AX_Y, AX_Z),
+    extruded along X in [xa, xb] (100x faster & cleaner BRep than 96 3D fuses)."""
+    rect = sbox(y0, z0, y1, z1)
+    poly = unary_union([_srot(rect, float(d), origin=(AX_Y, AX_Z))
+                        for d in range(0, 96)]).simplify(0.01, preserve_topology=True)
+    pts = list(poly.exterior.coords)[:-1]
+    area = sum(pts[i][0] * pts[(i + 1) % len(pts)][1]
+               - pts[(i + 1) % len(pts)][0] * pts[i][1]
+               for i in range(len(pts)))
+    if area < 0:
+        pts = pts[::-1]
+    pl = bd.Plane(origin=(xa, 0, 0), x_dir=(0, 1, 0), z_dir=(1, 0, 0))
+    w = bd.Wire.make_polygon([pl.from_local_coords((y, z, 0)) for (y, z) in pts] +
+                             [pl.from_local_coords((pts[0][0], pts[0][1], 0))])
+    return bd.extrude(bd.Face(w), xb - xa, dir=(1, 0, 0))
 
 ENV_PIECES = []
 
 def boss(part, xa, xb, hole_xa, hole_xb):
     post = box(xa, xb, WALL_IN_Y, WALL_OUT_Y, 4.0, AX_Z)
     web = box(xa, xb, WALL_OUT_Y, AX_Y + WRAP_R, FIELD_Z1, AX_Z)
-    part = fuse(part, post, xcyl(xa, xb, WRAP_R), web)
-    ENV_PIECES.append(xcyl(xa, xb, WRAP_R + RUN_CLR))
-    ENV_PIECES.append(swept_env(box(
+    part = fuse(part, post, xcyl(xa, xb, WRAP_R, AX_Y, AX_Z), web)
+    ENV_PIECES.append(xcyl(xa, xb, WRAP_R + RUN_CLR, AX_Y, AX_Z))
+    ENV_PIECES.append(swept_box_x(
         xa, xb, WALL_IN_Y - RUN_CLR, WALL_OUT_Y + RUN_CLR,
-        4.0 - RUN_CLR, AX_Z + RUN_CLR)))
-    ENV_PIECES.append(swept_env(box(
+        4.0 - RUN_CLR, AX_Z + RUN_CLR))
+    ENV_PIECES.append(swept_box_x(
         xa, xb, WALL_OUT_Y - RUN_CLR, AX_Y + WRAP_R + RUN_CLR,
-        FIELD_Z1 - RUN_CLR, AX_Z + RUN_CLR)))
-    return cut(part, xcyl(hole_xa, hole_xb, 1.05))
+        FIELD_Z1 - RUN_CLR, AX_Z + RUN_CLR))
+    return cut(part, xcyl(hole_xa, hole_xb, 1.05, AX_Y, AX_Z))
 
+# Carbon F-11(b) FIX: outer hinge-pin bores opened THROUGH to +/-11.20
+# (previously stopped at +/-10.85, leaving a 0.05 mm blind cap that blocked
+# pin insertion). X = +/-11.2 is open air (+9.8 mm clear of plates).
 for (_xa, _xb, _ha, _hb) in [(0.5, 4.0, 0.2, 4.3), (-4.0, -0.5, -4.3, -0.2),
-                             (8.9, 10.9, 8.6, 10.85), (-10.9, -8.9, -10.85, -8.6)]:
+                             (8.9, 10.9, 8.6, 11.2), (-10.9, -8.9, -11.2, -8.6)]:
     infill = boss(infill, _xa, _xb, _ha, _hb)
-ENV_PIECES.append(xcyl(-0.5, 0.5, 1.7 + RUN_CLR))
+ENV_PIECES.append(xcyl(-0.5, 0.5, 1.7 + RUN_CLR, AX_Y, AX_Z))
 for (_xa, _xb) in [(4.0, 4.3), (8.6, 8.9), (-4.3, -4.0), (-8.9, -8.6)]:
-    ENV_PIECES.append(xcyl(_xa, _xb, 1.0 + RUN_CLR))
+    ENV_PIECES.append(xcyl(_xa, _xb, 1.0 + RUN_CLR, AX_Y, AX_Z))
 infill = report("infill+hinge", infill)
 
-# Wing passage at the east hinge boss: pre-D-070, Wing R's
-# west edge (one straight run from (3.83, -30.63) to
-# (15.58, 29.84)) crossed the bay south wall's hinge span at
-# X 9.32..10.90, Y -2.37..-0.37 — exactly the east boss post
-# (8.9..10.9) — and the wall + post were slotted by the Wing
-# plan from 4.40 (0.30 under the board) up to the wall top
-# 15.15, so the board edge passed and could still be dropped
-# in from above (no lintel). After the D-070 V1 shift the
-# edge runs from (6.14, -31.08) to (17.90, 29.39) and crosses
-# the wall band at X ~ 11.7..12.1, EAST of the boss post: the
-# slot intersection is empty and the cut is a no-op (the Wing
-# passes over the 4.45 sill span with the usual 0.25 to its
-# underside). The boss keeps its wrap, its south web
-# (Y >= -0.37, above the board) and the full post. Mirrored
-# cut on the west is a no-op (Wing L's edge passes at
-# X ~ -11.5, clear of the west boss) — applied anyway so the
-# method is symmetric.
-for _wing, _zx in ((WING_R, (8.0, 11.5)), (WING_L, (-11.5, -8.0))):
-    _zone = _wing.intersection(sbox(_zx[0], -2.5, _zx[1], -0.2))
-    _slot = prism_poly(_zone, 4.40, 15.15)
-    if _slot is not None:
-        infill = cut(infill, _slot)
-infill = report("infill+wingpass", infill)
-
-# ================================================================ PLATES (regions first:
-# the shell field is derived around them)
+# ================================================================ PLATES
 def rot_sq(cx, cy, half, deg):
     th = math.radians(deg)
     c, s = math.cos(th), math.sin(th)
-    pts = []
-    for (dx, dy) in [(half, half), (-half, half), (-half, -half), (half, -half)]:
-        pts.append((cx + c * dx - s * dy, cy + s * dx + c * dy))
-    return pts
+    return [(cx + c * dx - s * dy, cy + s * dx + c * dy)
+            for (dx, dy) in [(half, half), (-half, half),
+                             (-half, -half), (half, -half)]]
 
 def plate_region(sgn):
-    """Plate outline follows the FINAL key field: union of
-    18x18 squares (14x14 hole + 2.0 frame) at the key centres,
-    closed (+2.0/-2.0) so the innermost strip key bridges to
-    the field, clipped to ENV_IN - 0.3 (envelope-derived, NOT
-    Wing - 0.8: the 308 Wing clip left 13 of 21 holes
-    corner-open at 0.438 mm cardinal frame). Design minimum:
-    >= 1.00 mm of material in ANY direction around every hole,
-    verified by perimeter sampling in verify_case_overlap.py.
-    """
     keys = INP["keys_r"] if sgn > 0 else INP["keys_l"]
     deg = -11.0 if sgn > 0 else 11.0
     reg = unary_union([Polygon(rot_sq(kx, ky, 9.0, deg))
@@ -628,52 +777,40 @@ def _annulus(r0, r1, z0, z1):
     return cut(cyl(PAD_C0[0], PAD_C0[1], r1, z0, z1),
                cyl(PAD_C0[0], PAD_C0[1], r0, z0, z1))
 
-# Cover-screw boss angles: Stage B's 30/150/210/330 no longer
-# works — at 210/330 the bosses (r3.0 at r26.7) would stand on
-# the new inboard plates (plate top 10.90 > boss bottom), and
-# 270 is blocked by J4. Chosen: 40/150 (north pair; 150 is the
-# audited Stage B position — its edge stays 5.24 mm from the
-# SW1 centre, below the field only), 225 (SW, ~3.1 mm clear of
-# the L plate corner), 320 (SE; 310 measured 1.08 mm3 into the
-# JPAD envelope — 320 clears the JPAD box by 2.76 and the R
-# plate corner by ~1.1, both verified numerically in
-# verify_case_overlap.py).
-BOSS_ANGLES = (40, 150, 225, 320)
+# Cover screw bosses updated for D-072 JBATT (23.2, 35.5) and v6 south arc:
+# 315 deg (+18.88, +29.12) replaces 320 deg (which hit JBATT); 315 clears
+# JBATT (+0.50), JPAD (+1.03), and plate-right (+2.91). 45/145/225/315 is
+# mirror-symmetric and clears SW1 (-5.0, 70.0) by >= 9.15 mm.
+BOSS_ANGLES = (45, 145, 225, 315)
 
 def build_shell():
-    # field plan: centre box minus the plate regions (+0.30) —
-    # the field follows the plates, no hand-set windows.
-    plan = sbox(-44.0, -0.37, 44.0, 69.70).difference(PLATES_EXP)
+    # Extended into the v6 R 29.9 south arc (retiring old Y=69.70 flat chop
+    # so Main south arc to Y=72.70 and SW1 (-5.0, 70.0) are fully housed).
+    plan = sbox(-46.0, -0.37, 46.0, 80.0).difference(PLATES_EXP)
     parts = [prism_poly(plan, FIELD_Z0, FIELD_Z1)]
-    # south skirt over Main (bottom 7.50 = Main top 7.20 + 0.30)
-    sk = sbox(-44.0, 69.20, 44.0, 69.70).difference(PLATES_EXP)
-    parts.append(prism_poly(sk, 7.50, FIELD_Z0))
-    # trackpad island (D-053): disc r23.5, surface 12.70. The
-    # lower skirt (9.50..11.10) yields where a plate passes
-    # beneath: there the island underside is the 11.10 relief
-    # plane (0.20 over the plate top) and the seat floor is
-    # module-bridged over the crescent (see report).
+    # South retainer skirt along outer rim (inside ENV_IN, outside Main south
+    # edge + 0.30 -> bottom Z 7.50 prevents upward Main lift > 0.30 mm!)
+    sk_band = ENV_IN.difference(ENV_IN.buffer(-2.5)) \
+                    .intersection(sbox(-46.0, 68.0, 46.0, 80.0)) \
+                    .difference(PLATES_EXP)
+    sk_s = prism_poly(sk_band, 7.50, FIELD_Z0)
+    if sk_s is not None:
+        parts.append(sk_s)
+    # Trackpad island (D-053): disc r23.5, surface 12.70
     disc = Point(*PAD_C0).buffer(23.5, resolution=96)
     parts.append(cyl(PAD_C0[0], PAD_C0[1], 23.5, 11.10, 12.70))
     low = disc.difference(PLATES_EXP)
     parts.append(prism_poly(low, FIELD_Z0, 11.10))
     s = fuse(*parts)
-    # seat: O44.6 recess, floor 11.10
+    # Seat recess O44.6, floor 11.10
     s = cut(s, cyl(PAD_C0[0], PAD_C0[1], 22.3, 11.10, 13.0))
-    # levelling annulus r22.3..24.6 -> <= 10.90; rabbet r24.6..28.0
-    # floor 10.30, clipped Y <= 69.0 (cover shiplap, Stage B values)
+    # Levelling annulus r22.3..24.6 -> <= 10.90; full 360 deg rabbet
+    # r24.6..28.0 floor 10.30 (fits cleanly inside v6 ENV_IN R=27.9!)
     s = cut(s, _annulus(22.3, 24.6, 10.90, 13.0))
-    rab = as_solid(_annulus(24.6, 28.0, 10.30, 13.0).intersect(
-        box(-40, 40, 0.0, 69.0, 0.0, 30.0)))
-    s = cut(s, rab)
-    # J4 mated-plug relief in the field underside (plug envelope
-    # X -3.3..3.3, Y 17.5..22.5, top ~9.80 assumed from the
-    # connector family record — the same unmeasured dimension
-    # as the Fly-side plug; relief floor 10.00)
+    s = cut(s, _annulus(24.6, 28.0, 10.30, 13.0))
+    # J4 mated-plug relief in field underside (floor 10.00)
     s = cut(s, box(-5.0, 5.0, 16.5, 24.0, FIELD_Z0 - 0.05, 10.00))
-    # cover screw bosses + pilots (bottom 8.60: clears the
-    # raised Main's component blanket top 8.31 by 0.29, and
-    # U1 top 8.20 by 0.40)
+    # Cover screw bosses + pilots (bottom 8.60 clears Main blanket 8.31)
     for _a in BOSS_ANGLES:
         _t = math.radians(_a)
         sx, sy = PAD_C0[0] + 26.7 * math.cos(_t), \
@@ -684,34 +821,31 @@ def build_shell():
         sx, sy = PAD_C0[0] + 26.7 * math.cos(_t), \
             PAD_C0[1] + 26.7 * math.sin(_t)
         s = cut(s, cyl(sx, sy, 0.8, 8.30, 11.20))
-    # opening stop post (hinge, ~94.5 deg contact)
+    # Opening stop post (hinge ~94.5 deg contact)
     s = fuse(s, box(-STOP_HALF, STOP_HALF, STOP_Y0, STOP_Y1, 10.0, STOP_TOP))
-    # the shell's south edge is one straight line at 69.70 (Stage B
-    # unification); the island disc is clipped to it like the cover
-    s = cut(s, box(-45, 45, 69.70, 95.0, 0.0, 30.0))
-    # stay inside the inner envelope (field corners at |X| 44
-    # would otherwise float past the tray outline SE/SW)
+    # Stay strictly inside ENV_IN
     s = as_solid(s.intersect(prism_poly(ENV_IN, -3.0, 23.0)))
-    # OPEN INPUTS: no SW1 hole / plunger (decision pending), no
-    # LED holes (light-pipe geometry not supplied). The field
-    # over SW1 (-15.5, 64.50) r6.0 and over the LED centres
-    # (-8/0/+8, 13) r3.0 is plain by construction (verified).
     return report("shell-central", s)
 
 shell = build_shell()
-# conform trim against the fixed base parts (Stage B idiom)
 shell = report("shell-central+trim", cut(shell, tray_l, tray_r, infill))
 
-# ================================================================ SHELF (cover + plateaus)
+# ================================================================ NORTH SHELF
+# Item 2 (Carbon F-07.2): shelf underside over the ENTIRE north battery row
+# X [-88.80, +88.80], Y [FLUSH_Y, -46.30] is Z = 15.35 (+0.70 mm above AA
+# cell top 14.65; +2.85 mm above jumpers 12.50; +7.90 mm above J1 7.45).
+# Old E/W skirt fins inside the battery row are retired.
 def build_cover():
-    parts = []
-    parts.append(box(-BAY["x"], BAY["x"], BAY["yn"], -0.57, 15.35, 22.00))
-    for sgn in (+1, -1):
-        wx0, wx1 = (CAV["x"], BAY["x"]) if sgn > 0 else (-BAY["x"], -CAV["x"])
-        parts.append(box(wx0, wx1, CAV["yn"], -0.57, 11.15, 15.35))
-        q0, q1 = (10.90, CAV["x"]) if sgn > 0 else (-CAV["x"], -10.90)
-        parts.append(box(q0, q1, CAV["ys"], -0.57, 11.15, 15.35))
-    parts.append(box(-7.50, 7.50, BAY["yn"], CAV["yn"], 8.00, 15.35))
+    parts = [
+        # Continuous roof over the full north battery row (Z 15.35..22.00;
+        # spans +/-89.50 so it fuses seamlessly with outer plateaus at +/-89.25)
+        box(-89.50, 89.50, FLUSH_Y, -46.30, SHELF_ROW_Z0, KT),
+        # Centre-bay roof slab (Z 15.35..22.00)
+        box(-BAY["x"], BAY["x"], -46.30, -0.57, SHELF_ROW_Z0, KT),
+        # North centre tongue into bay north wall dip (Y -64.37..-62.37,
+        # strictly north of pwr-row Y=-62.20 and Cell 2 Y=-61.75)
+        box(-7.50, 7.50, BAY["yn"], CAV["yn"], 8.00, SHELF_ROW_Z0),
+    ]
     return fuse(*parts)
 
 GAP = 1.30
@@ -743,11 +877,9 @@ def cap_keepout(poly, g, z0, z1):
     return fuse(*solids)
 
 def build_plateau(side):
-    """North-band plateaus over the key fields. Audit row 4/5
-    fixes: the north edge is FLUSH_Y for EVERY column (the
-    envelope's north fill makes the clip keep it), and the south
-    edge follows the cap line of the FINAL key field (smooth
-    cap-line, no per-key scallops in the outline itself)."""
+    """North-band plateaus over the key fields, cut back to Z=15.35 over the
+    north battery row (|X| <= 88.80, Y <= -46.30) and staying at Z=11.10..22.00
+    south of -46.30 and outside |X| > 88.80 (above plates 10.90 & Fly 9.05)."""
     sgn = 1 if side > 0 else -1
     caps = cap_polys(sgn)
     capline = {}
@@ -764,16 +896,23 @@ def build_plateau(side):
         return capline[near] - 0.05
     boxes = []
     e = 30.25
-    while e < ENV.bounds[2] if sgn > 0 else e < -ENV.bounds[0]:
+    lim = ENV.bounds[2] if sgn > 0 else -ENV.bounds[0]
+    while e < lim:
         xa, xb = (e, e + 1.0) if sgn > 0 else (-e - 1.0, -e)
         col = ENV.intersection(sbox(xa, -70, xb, 90))
         if col.is_empty:
             e += 1.0
             continue
-        yn = FLUSH_Y
         ys = south_edge(xa, xb)
+        if e < 88.80:
+            # Battery-row span: roof is already in build_cover (Z 15.35..22.00);
+            # add lower plateau Z 11.10..22.00 only SOUTH of Y = -46.30.
+            yn = -46.30
+        else:
+            # Outer wing & Fly pocket span: full Z 11.10..22.00 from FLUSH_Y
+            yn = FLUSH_Y
         if ys - yn >= 1.0:
-            boxes.append(box(xa, xb, yn, ys, 11.10, 22.00))
+            boxes.append(box(xa, xb, yn, ys, 11.10, KT))
         e += 1.0
     p = fuse(*boxes)
     pbb = p.bounding_box()
@@ -784,59 +923,49 @@ def build_plateau(side):
         if max(ys) + GAP < pbb.min.Y or min(ys) - GAP > pbb.max.Y:
             continue
         p = cut(p, cap_keepout(poly, GAP, 10.5, 22.5))
-    # never overhang the case envelope
-    p = as_solid(p.intersect(prism_poly(ENV, 11.10, 22.00)))
+    p = as_solid(p.intersect(prism_poly(ENV, 11.10, KT)))
     return p
 
 CAP_EXTENT = max(max(abs(q[0]) for q in poly)
                  for sgn in (+1, -1) for poly in cap_polys(sgn))
-print(f"cap extent |X| max {CAP_EXTENT:.2f} (plateaus run to the "
-      f"envelope edge; north edge FLUSH_Y in every column)")
-
 shelf = build_cover()
 for sgn in (+1, -1):
     shelf = fuse(shelf, build_plateau(sgn))
+shelf = as_solid(shelf.intersect(prism_poly(ENV, 7.50, KT)))
 shelf = report("north-shelf", shelf)
 
-# knuckles + pin slots (Stage B spans)
+# Knuckles + pin slots (Stage B spans)
 for sgn in (+1, -1):
     for (ka, kb) in KNUCKLE_SPANS:
         xa, xb = (ka, kb) if sgn > 0 else (-kb, -ka)
-        shelf = fuse(shelf, xcyl(xa, xb, WRAP_R))
-        shelf = cut(shelf, xcyl(xa, xb, 1.05, cy=AX_Y - 0.15),
-                    xcyl(xa, xb, 1.05, cy=AX_Y + 0.15),
+        shelf = fuse(shelf, xcyl(xa, xb, WRAP_R, AX_Y, AX_Z))
+        shelf = cut(shelf, xcyl(xa, xb, 1.05, AX_Y - 0.15, AX_Z),
+                    xcyl(xa, xb, 1.05, AX_Y + 0.15, AX_Z),
                     box(xa, xb, AX_Y - 0.15, AX_Y + 0.15,
                         AX_Z - 1.05, AX_Z + 1.05))
-# swept-envelope notches from the infill bosses
+# Swept-envelope notches from infill bosses
 _env = None
 for _p in ENV_PIECES:
     _env = _p if _env is None else fuse(_env, _p)
 _env = as_solid(_env.intersect(box(-12.5, 12.5, -8.0, 8.0, 8.0, 23.5)))
 shelf = cut(shelf, _env)
-# E/W skirt fin north-end trim (arc-sweep finding, Stage B)
-for sgn in (+1, -1):
-    xa, xb = (28.25, 30.25) if sgn > 0 else (-30.25, -28.25)
-    shelf = cut(shelf, box(xa, xb, -62.37, -61.57, 11.0, 15.35))
-# latch groove / stem slot (relocated latch, Stage B values)
+
+# Latch groove / stem slot (Stage B values; verified clear of Cell 2)
 shelf = cut(shelf,
             box(-2.3, 26.3, -63.35, -56.75, 19.8, 22.5),
             box(11.0, 13.0, -61.25, -59.35, 19.05, 19.8),
             box(5.8, 18.2, -63.80, -61.80, 12.90, 22.5))
 shelf = report("north-shelf+hinge", shelf)
-# latch receiver cuts in infill + tray-right (Stage B values)
-for _host in ("infill", "tray_r"):
-    _p = infill if _host == "infill" else tray_r
-    _p = cut(_p,
+
+# Latch receiver cuts — now ENTIRELY inside centre-infill (X 5.6..18.4 < 19.5)!
+infill = cut(infill,
              box(5.6, 18.4, -63.80, -61.40, 13.30, 14.15),
              box(5.8, 18.2, -63.25, -61.85, 14.15, 15.20),
              box(13.4, 18.2, -64.37, -61.40, 14.15, 15.20),
              box(5.8, 10.6, -64.37, -61.40, 14.15, 15.20))
-    if _host == "infill":
-        infill = report("infill+latch", _p)
-    else:
-        tray_r = report("tray-right+latch", _p)
+infill = report("infill+latch", infill)
 
-# latch slider (Stage B part, verbatim values)
+# Latch slider (Stage B part, verbatim)
 sl = box(2.0, 22.0, -62.85, -57.25, 19.8, 22.0)
 for gx in (5.5, 10.5, 15.5):
     sl = cut(sl, box(gx, gx + 1.2, -62.85, -57.25, 21.5, 22.5))
@@ -850,10 +979,8 @@ sl = fuse(sl,
 slider = report("latch-slider", sl)
 
 # ================================================================ TRACKPAD COVER
-# Stage B revolved profile (shiplap), verbatim — except the ear /
-# screw angles follow the shell bosses (40/150/225/320, see
-# BOSS_ANGLES) and the SW1 plunger notch, which is part of the
-# OPEN button-form input and is not cut in this pass.
+# Full 360 deg revolved profile fits cleanly inside v6 ENV_IN (R 27.55 < 27.90),
+# retiring the old Y=69.00 flat chop & apron! Ear/screw angles follow BOSS_ANGLES.
 _prof = [(20.20, 11.25), (20.20, 12.38), (20.52, 12.70),
          (23.00, 12.70), (25.00, 11.31), (26.30, 10.90),
          (27.55, 10.90), (27.55, 10.55), (27.20, 10.30),
@@ -869,8 +996,6 @@ for _a in BOSS_ANGLES:
     _t = math.radians(_a)
     SCREW_PTS.append((PAD_C0[0] + 26.7 * math.cos(_t),
                       PAD_C0[1] + 26.7 * math.sin(_t)))
-for _a in BOSS_ANGLES:
-    _t = math.radians(_a)
     _u = bd.Vector(math.cos(_t), math.sin(_t), 0)
     _v = bd.Vector(-math.sin(_t), math.cos(_t), 0)
     _org = (bd.Vector(PAD_C0[0], PAD_C0[1], 10.90)
@@ -881,61 +1006,28 @@ for (sx, sy) in SCREW_PTS:
     cover = cut(cover, cyl(sx, sy, 1.1, 10.20, 11.95),
                 bd.Solid.make_cone(1.1, 1.7, 0.7,
                                    bd.Plane(origin=(sx, sy, 11.20))))
-cover = cut(cover, box(-40, 40, 69.0, 95.0, 0.0, 30.0))
-_wedge = bd.Face(bd.Wire.make_polygon(
-    [bd.Vector(0, 67.90, 12.70), bd.Vector(0, 72.00, 8.60),
-     bd.Vector(0, 72.00, 20.00), bd.Vector(0, 67.90, 20.00),
-     bd.Vector(0, 67.90, 12.70)]))
-_w = bd.extrude(_wedge, 34.0)
-_wbb = _w.bounding_box()
-_w = _w.moved(bd.Location((-(_wbb.min.X + _wbb.max.X) / 2.0, 0, 0)))
-cover = cut(cover, _w)
-_cap = bd.revolve(bd.Face(bd.Wire.make_polygon(
-    [bd.Vector(r, 0, z) for (r, z) in
-     [(0.0, 12.70), (23.00, 12.70), (25.00, 11.31),
-      (26.30, 10.90), (30.00, 10.90), (30.00, 30.00),
-      (0.0, 30.00), (0.0, 12.70)]])), bd.Axis.Z, 360)
-_cap = _cap.moved(bd.Location((PAD_C0[0], PAD_C0[1], 0)))
-_apron = cut(cyl(PAD_C0[0], PAD_C0[1], 27.55, 10.55, 11.60),
-             cyl(PAD_C0[0], PAD_C0[1], 20.20, 10.55, 11.60))
-_apron = as_solid(_apron.intersect(
-    box(-17.8, 17.8, 68.55, 69.0, 10.0, 12.0)))
-_apron = cut(_apron, _cap)
-cover = fuse(cover, _apron)
-cover = cut(cover, shell)   # conform to the finished shell
-# the cover's lower lip (rabbet ledge, Z down to 10.30) yields
-# over the inboard plates like the island skirt does: below
-# 11.10 the cover is cut back over the plate regions (+0.30),
-# leaving a 0.20 air gap over the plate top (10.90)
+cover = as_solid(cover.intersect(prism_poly(ENV_IN, 9.0, 15.0)))
+cover = cut(cover, shell)
 cover = cut(cover, prism_poly(PLATES_EXP, 9.0, 11.10))
 cover = report("trackpad-cover", cover)
 
 # ================================================================ SHELF SWING TRIM
-# At +/-11 deg the innermost Wing columns' northernmost caps sit
-# SOUTH of the hinge axis line; their band plateaus (part of the
-# one-piece shelf) sweep down through the shell field and the
-# tray bases when the shelf opens (the 308 finding). Resolution
-# in the Stage B idiom: trim the shelf by the swept envelope of
-# the case parts over the 0..94.5 deg swing. Audit row 7 fix:
-# sampled at 1 deg (308 used 3 deg). The stop post zone
-# (|X| < 2) is excluded from the shell source so the designed
-# stop contact at 94.5 deg is preserved. The trim is computed
-# on the shelf's at-risk piece only, then applied to the full
-# shelf with two operations.
-_zone = box(-50, 50, -12, 40, -3, 22.5)
+_zone = box(-55, 55, -12, 40, -3, 22.5)
 _srcs = [as_solid(infill.intersect(_zone)),
          as_solid(tray_l.intersect(_zone)),
          as_solid(tray_r.intersect(_zone)),
-         as_solid(shell.intersect(box(-50, -2.0, -12, 40, -3, 22.5))),
-         as_solid(shell.intersect(box(2.0, 50, -12, 40, -3, 22.5)))]
+         as_solid(shell.intersect(box(-55, -2.0, -12, 40, -3, 22.5))),
+         as_solid(shell.intersect(box(2.0, 55, -12, 40, -3, 22.5)))]
 _piece = as_solid(shelf.intersect(_zone))
 _trimmed = _piece
 for _k in range(0, 95):
     _th = 1.0 * _k
     for _s in _srcs:
-        _trimmed = cut(_trimmed, rot_ax(_s, _th))
+        if _s is not None:
+            _trimmed = cut(_trimmed, rot_ax(_s, _th))
 for _s in _srcs:
-    _trimmed = cut(_trimmed, rot_ax(_s, 94.5))
+    if _s is not None:
+        _trimmed = cut(_trimmed, rot_ax(_s, 94.5))
 _removed = cut(_piece, _trimmed)
 shelf = cut(shelf, _removed)
 shelf = report("north-shelf+swingtrim", shelf)
@@ -952,14 +1044,37 @@ for name, s in parts.items():
     bd.export_stl(s, f"{OUT}/{name}.stl")
     bd.export_brep(s, f"{ASM}/{name}.brep")
 print("exported", len(parts), "parts to", OUT)
-json.dump({"env_bounds": [round(v, 3) for v in ENV.bounds],
-           "env_poly": [[round(x, 3), round(y, 3)]
-                        for x, y in ENV.exterior.coords],
-           "env_span": [round(ENV.bounds[2] - ENV.bounds[0], 3),
-                        round(ENV.bounds[3] - ENV.bounds[1], 3)],
-           "cap_extent": CAP_EXTENT,
-           "pocket": {"wing_e": WING_E, "fly_w": FLY_W, "fly_e": FLY_E,
-                      "fly_cx": FLY_CX, "mouth_x": MOUTH_X,
-                      "wall_x": WALL_X, "ez_x": EZ_X, "fly_cy": FLY_CY},
-           "route_len": LineString(ROUTE).length},
-          open(f"{ASM}/params.json", "w"))
+
+json.dump({
+    "v6_raw_area": round(V6_RAW.area, 2),
+    "v6_raw_bounds": [round(v, 3) for v in V6_RAW.bounds],
+    "v6_raw_poly": [[round(x, 3), round(y, 3)] for x, y in V6_RAW.exterior.coords],
+    "env_area": round(ENV.area, 2),
+    "env_bounds": [round(v, 3) for v in ENV.bounds],
+    "env_poly": [[round(x, 3), round(y, 3)] for x, y in ENV.exterior.coords],
+    "env_span": [round(ENV.bounds[2] - ENV.bounds[0], 3),
+                 round(ENV.bounds[3] - ENV.bounds[1], 3)],
+    "corner_e": [round(float(CORNER_E[0]), 3), round(float(CORNER_E[1]), 3)],
+    "splice_e": [round(float(SPLICE_E[0]), 3), round(float(SPLICE_E[1]), 3)],
+    "p5": [round(float(P5_PT[0]), 3), round(float(P5_PT[1]), 3)],
+    "slant_deg": round(SLANT_DEG, 4),
+    "cap_extent": round(CAP_EXTENT, 3),
+    "split_x": SPLIT_X,
+    "seam_ys": list(SEAM_YS),
+    "boss_angles": list(BOSS_ANGLES),
+    "pocket": {
+        "side": "north-west",
+        "fly_cx": FLY_CX, "fly_cy": FLY_CY,
+        "fly_w": FLY_W, "fly_e": FLY_E,
+        "fly_n": FLY_N, "fly_s": FLY_S,
+        "mouth_y": MOUTH_Y, "wall_y": WALL_Y,
+        "ez_x": EZ_X, "ez_y": EZ_Y,
+    },
+    "ez_route_floor": EZ_ROUTE_FLOOR,
+    "ez_route_full": EZ_ROUTE_FULL,
+    "ez_route_len": round(LineString(EZ_ROUTE_FULL).length, 2),
+    "batt_route_floor": BATT_ROUTE_FLOOR,
+    "batt_route_full": BATT_ROUTE_FULL,
+    "batt_route_len": round(LineString(BATT_ROUTE_FULL).length, 2),
+}, open(f"{ASM}/params.json", "w"), indent=1)
+print("wrote", f"{ASM}/params.json")
