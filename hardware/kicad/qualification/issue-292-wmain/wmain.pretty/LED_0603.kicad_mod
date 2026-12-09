@@ -1,0 +1,100 @@
+(footprint "LED_0603"
+	(version 20240108)
+	(generator "pcbnew")
+	(generator_version "9.0")
+	(layer "F.Cu")
+	(descr "LED 0603 (1608 metric), polarity-marked. Pad 1 = ANODE (west at 0 deg), pad 2 = CATHODE (east at 0 deg). Pad geometry identical to wmain:R_0603 so a swap from the resistor placeholder moves no copper. Cathode marks: F.SilkS bar outside pad 2 + F.Fab body with cathode band + 'K' text. Replaces the R_0603 stand-in used for DLED/DLED_L/DLED_R (Carbon F-11).")
+	(attr smd)
+	(property "Reference" "REF**"
+		(at 0 -1.45 0)
+		(layer "F.SilkS")
+		(hide yes)
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "LED"
+		(at 0 1.45 0)
+		(layer "F.Fab")
+		(hide yes)
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(fp_line
+		(start -0.8 -0.4)
+		(end 0.8 -0.4)
+		(stroke (width 0.1) (type solid))
+		(layer "F.Fab")
+	)
+	(fp_line
+		(start 0.8 -0.4)
+		(end 0.8 0.4)
+		(stroke (width 0.1) (type solid))
+		(layer "F.Fab")
+	)
+	(fp_line
+		(start 0.8 0.4)
+		(end -0.8 0.4)
+		(stroke (width 0.1) (type solid))
+		(layer "F.Fab")
+	)
+	(fp_line
+		(start -0.8 0.4)
+		(end -0.8 -0.4)
+		(stroke (width 0.1) (type solid))
+		(layer "F.Fab")
+	)
+	(fp_line
+		(start 0.5 -0.4)
+		(end 0.5 0.4)
+		(stroke (width 0.1) (type solid))
+		(layer "F.Fab")
+	)
+	(fp_line
+		(start 1.5 -0.55)
+		(end 1.5 0.55)
+		(stroke (width 0.2) (type solid))
+		(layer "F.SilkS")
+	)
+	(fp_line
+		(start -1.75 -0.75)
+		(end 1.75 -0.75)
+		(stroke (width 0.05) (type solid))
+		(layer "F.CrtYd")
+	)
+	(fp_line
+		(start 1.75 -0.75)
+		(end 1.75 0.75)
+		(stroke (width 0.05) (type solid))
+		(layer "F.CrtYd")
+	)
+	(fp_line
+		(start 1.75 0.75)
+		(end -1.75 0.75)
+		(stroke (width 0.05) (type solid))
+		(layer "F.CrtYd")
+	)
+	(fp_line
+		(start -1.75 0.75)
+		(end -1.75 -0.75)
+		(stroke (width 0.05) (type solid))
+		(layer "F.CrtYd")
+	)
+	(pad "1" smd rect
+		(at -0.825 0)
+		(size 0.8 0.95)
+		(layers "F.Cu" "F.Mask")
+	)
+	(pad "2" smd rect
+		(at 0.825 0)
+		(size 0.8 0.95)
+		(layers "F.Cu" "F.Mask")
+	)
+)
