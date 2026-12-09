@@ -234,6 +234,24 @@ def footprints(root):
                     "fp": unq(fp[1]) if len(fp) > 1 else "", "pads": pads}
     return out
 
+def lost_refs(path):
+    """Footprints whose Reference property the stdlib s-expr walk
+    loses (huge descr strings): recover (ref, at, layer, fp) from the
+    raw text blocks."""
+    import re as _re
+    txt = open(path).read()
+    out = {}
+    for blk in txt.split("\n\t(footprint ")[1:]:
+        m = _re.search(r'\(property "Reference" "([^"]+)"', blk)
+        a = _re.search(r'\n\t\t\(at ([\-\d\.]+) ([\-\d\.]+)(?: ([\-\d\.]+))?\)', blk)
+        l = _re.search(r'\n\t\t\(layer "([^"]+)"\)', blk)
+        nm = blk.split('"')[1]
+        if m and a:
+            out[m.group(1)] = {"at": [float(a.group(1)), float(a.group(2)),
+                                      float(a.group(3) or 0)],
+                               "layer": l.group(1) if l else "F.Cu", "fp": nm}
+    return out
+
 def kabsch(src, dst):
     n = len(src)
     cs = (sum(p[0] for p in src) / n, sum(p[1] for p in src) / n)
@@ -280,6 +298,12 @@ def main():
         mp[ref] = {"board": a, "asm": [round(a[0] - 100.0, 3),
                                        round(a[1] - 70.0, 3)],
                    "layer": info["layer"], "fp": info["fp"]}
+    for ref, info in lost_refs(MAIN_PCB).items():
+        if ref not in mp:
+            a = info["at"]
+            mp[ref] = {"board": a, "asm": [round(a[0] - 100.0, 3),
+                                           round(a[1] - 70.0, 3)],
+                       "layer": info["layer"], "fp": info["fp"]}
     data["main_fp"] = mp
     # U1 (ISP1807-LR): its Reference property node is lost by the
     # stdlib s-expr parse (huge descr string in that footprint);
@@ -423,6 +447,10 @@ def main():
     PO = (lx0, ly0)
     tp = lambda p: (p[0] - PO[0] - 88.0, p[1] - PO[1] - 62.2)
     data["pwr_outline"] = [[round(v, 3) for v in tp(p)] for p in loop_p]
+    for ref, info in lost_refs(PW_PCB).items():
+        if ref not in fps_p:
+            fps_p[ref] = {"at": info["at"], "layer": info["layer"],
+                          "fp": info["fp"]}
     data["pwr_fp"] = {r: {"asm": [round(v, 3) for v in tp(i["at"][:2])],
                           "rot": i["at"][2] if len(i["at"]) > 2 else 0.0,
                           "layer": i["layer"], "fp": i["fp"]}
