@@ -138,3 +138,18 @@ dangling items are outside the window or are zone-landing vias.
 - **Relocations:** exactly the seven footprints in items 8/12 moved
   (U4, RPD2, RPD3, JSWD, RFA, RFB, RPD1), rotations preserved; every
   other footprint is at its as-built position.
+
+---
+
+## Erratum (PMO, 2026-12-09)
+
+Item 12's JBATT housing check in this report used a **centered** 5.75 × 4.25 mm
+rectangle. The real BM02B-GHS-TBT body is asymmetric (Y [−4.45, −0.20] from the
+signal-pad row) and the footprint also carries 1.0 × 2.8 mm reinforcement-tab
+lands at (±2.475, −3.35), which the check did not model. With the real
+footprint, all four cardinal rotations at (124.0, 117.0) collide with
+neighbouring footprints or the trackpad keep-out (verified in bake-off round
+1, REPORT-bakeoff1-main-schematic-neon.md §4). The item-12 clearance figures
+(0.100 / 0.200 / 0.224 mm) therefore do not stand. Resolution: round 1
+relocated JBATT to (123.200, 105.500) rot=90° with the real footprint
+(D-072, adopted 2026-12-09). Items 8, 9 and 11 of this report are unaffected.
