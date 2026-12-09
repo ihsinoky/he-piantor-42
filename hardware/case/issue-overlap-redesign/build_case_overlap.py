@@ -130,7 +130,8 @@ ENV_R = 3.0
 ENV = ENV_RAW.buffer(-ENV_R, join_style=1).buffer(ENV_R, join_style=1)
 if isinstance(ENV, MultiPolygon):
     ENV = max(ENV.geoms, key=lambda g: g.area)
-ENV_IN = ENV.buffer(-2.0)
+ENV = ENV.simplify(0.02, preserve_topology=True)   # keeps booleans fast
+ENV_IN = ENV.buffer(-2.0).simplify(0.02, preserve_topology=True)
 print(f"ENV raw area {ENV_RAW.area:.1f} span "
       f"{ENV_RAW.bounds[2]-ENV_RAW.bounds[0]:.2f} x "
       f"{ENV_RAW.bounds[3]-ENV_RAW.bounds[1]:.2f}; built (R3 corners) "
