@@ -42,9 +42,13 @@ WING_R_V1_SHIFT = (2.313, -0.450)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
-MAIN_PCB = f"{REPO}/hardware/kicad/qualification/issue-292-wmain/wmain.kicad_pcb"
-WR_PCB = f"{REPO}/hardware/kicad/qualification/issue-299-wwing/17R/wwing-17r.kicad_pcb"
-WL_PCB = f"{REPO}/hardware/kicad/qualification/issue-299-wwing/17L/wwing-17l.kicad_pcb"
+# Bake-off 3: board inputs are read from fixed git refs, checked out
+# (git show) into BOARD_DIR — interface-overlap-solder 0f3d69f45 for
+# Main/Wing, power-board-row-redesign e834bde68 for pwr-row.
+BOARD_DIR = os.environ.get("BOARD_DIR", f"{REPO}/.bakeoff3-runtime/boards")
+MAIN_PCB = f"{BOARD_DIR}/main/wmain.kicad_pcb"
+WR_PCB = f"{BOARD_DIR}/17R/wwing-17r.kicad_pcb"
+WL_PCB = f"{BOARD_DIR}/17L/wwing-17l.kicad_pcb"
 DESIGN = f"{REPO}/.issue308-runtime/redesign/iface/design.json"
 WA3 = os.path.expanduser(
     "~/workspace/projects/he-piantor-wingangle/.issue296-runtime/wa3_results.json")
@@ -129,7 +133,8 @@ def arc_pts(cx, cy, r, a0, a1, mid=None):
 
 def outline_from_pcb(root):
     segs = []
-    for kind in ("gr_line", "gr_arc", "gr_rect", "gr_circle", "gr_poly"):
+    for kind in ("gr_line", "gr_arc", "gr_rect", "gr_circle", "gr_poly",
+                 "gr_curve"):
         for g in children(root, kind):
             if get_layer(g) != "Edge.Cuts":
                 continue
@@ -154,6 +159,15 @@ def outline_from_pcb(root):
                 a0 = math.degrees(math.atan2(ay - uy, ax - ux))
                 a1 = math.degrees(math.atan2(cy - uy, cx - ux))
                 segs.append(arc_pts(ux, uy, r, a0, a1, mid=pm))
+            elif kind == "gr_curve":
+                # cubic Bezier (v6 Main outline blends; bake-off 3 fix:
+                # the earlier parser dropped these segments silently)
+                q = [(float(p[1]), float(p[2]))
+                     for p in children(children(g, "pts")[0], "xy")]
+                segs.append([tuple((1-t)**3*q[0][i] + 3*(1-t)**2*t*q[1][i]
+                                   + 3*(1-t)*t*t*q[2][i] + t**3*q[3][i]
+                                   for i in (0, 1))
+                             for t in [k / 40 for k in range(41)]])
             elif kind == "gr_rect":
                 st = children(g, "start")[0]; en = children(g, "end")[0]
                 x0, y0 = float(st[1]), float(st[2]); x1, y1 = float(en[1]), float(en[2])
@@ -397,6 +411,28 @@ def main():
     chk["main_north_y"] = round(min(p[1] for p in data["main_outline"]), 3)
     chk["main_south_y"] = round(max(p[1] for p in data["main_outline"]), 3)
 
+    # ---------------- power board (row board, asm = local + (-88, -62.2))
+    PW_PCB = f"{BOARD_DIR}/pwr/pwr-row.kicad_pcb"
+    root_p = parse(tokenize(open(PW_PCB).read()))
+    loop_p, _ = outline_from_pcb(root_p)
+    fps_p = footprints(root_p)
+    tp = lambda p: (p[0] - 88.0, p[1] - 62.2)
+    # local frame: board origin at the file's outline min corner?
+    lx0 = min(p[0] for p in loop_p); ly0 = min(p[1] for p in loop_p)
+    chk["pwr_outline_min_file"] = [lx0, ly0]
+    PO = (lx0, ly0)
+    tp = lambda p: (p[0] - PO[0] - 88.0, p[1] - PO[1] - 62.2)
+    data["pwr_outline"] = [[round(v, 3) for v in tp(p)] for p in loop_p]
+    data["pwr_fp"] = {r: {"asm": [round(v, 3) for v in tp(i["at"][:2])],
+                          "rot": i["at"][2] if len(i["at"]) > 2 else 0.0,
+                          "layer": i["layer"], "fp": i["fp"]}
+                      for r, i in fps_p.items()}
+    chk["pwr_pcb_sha256"] = hashlib.sha256(open(PW_PCB, "rb").read()).hexdigest()
+    chk["pwr_area"] = abs(poly_area(data["pwr_outline"]))
+    chk["pwr_bbox"] = [round(min(p[0] for p in data["pwr_outline"]), 3),
+                       round(min(p[1] for p in data["pwr_outline"]), 3),
+                       round(max(p[0] for p in data["pwr_outline"]), 3),
+                       round(max(p[1] for p in data["pwr_outline"]), 3)]
     data["led_centres"] = {"DLED_L": [-8.0, 13.0], "DLED": [0.0, 13.0],
                            "DLED_R": [8.0, 13.0]}
     json.dump(data, open(OUT, "w"), indent=1)
