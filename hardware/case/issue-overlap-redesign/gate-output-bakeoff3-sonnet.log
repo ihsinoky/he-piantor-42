@@ -1,0 +1,88 @@
+  tray-left        X  -146.17..   -6.00 Y   -64.37..   77.29 Z  -2.65.. 15.15
+  tray-right       X    13.00..  146.17 Y   -64.37..   74.93 Z  -2.65.. 15.15
+  centre-infill    X   -10.90..   17.00 Y   -64.37..   77.90 Z  -2.65.. 22.00
+  shell-central    X   -44.00..   44.00 Y    -0.37..   75.90 Z   7.50.. 19.10
+  north-shelf      X  -142.60..  142.61 Y   -64.37..    2.13 Z   8.00.. 22.00
+  plate-left       X  -141.09..  -21.25 Y   -45.45..   52.49 Z   9.40.. 10.90
+  plate-right      X    21.26..  141.09 Y   -45.42..   52.52 Z   9.40.. 10.90
+  latch-slider     X     2.00..   22.00 Y   -63.65..  -57.25 Z  13.35.. 22.00
+  trackpad-cover   X   -27.21..   27.21 Y    20.45..   75.55 Z  10.30.. 12.70
+PASS  max Z == 22.00                               max Z 22.000
+  built span X 292.34 (-146.17..146.17) Y 142.27 (-64.37..77.90); envelope recipe span 292.34 x 142.27
+PASS  built span == envelope span (no clip loss)   292.34 x 142.27
+PASS  north flush full width (trays)               bad columns: [] count 0 (straight run FLUSH_Y, R3 arcs at the corners)
+PASS  north flush full width (shelf plateaus)      bad columns: [] count 0
+FAIL  board->inner-wall rim >= 1.00 (all boards)   min rim 0.170 mm at ('WingR', 35.45, 53.7) (fitted-envelope design value 1.39 at the Wing-R east tip)
+PASS  plate frame any-direction >= 1.00            min frame 1.999 mm at key (124.1, -27.9)
+  board overlap: WingR x tray-right = 3.2973 mm3
+  board overlap: WingL x tray-left = 3.1316 mm3
+FAIL  boards x case parts == 0                     max 3.2973 mm3
+PASS  Wing underside bodies x seats == 0           max 0.0000 mm3
+PASS  no Main footprint under the south skirt band (<2.0 mm) []
+PASS  U1 envelope x shell == 0                     0.0000 mm3
+PASS  L1(2.0mm) envelope x shell == 0              0.0000 mm3
+PASS  J4 plug envelope x shell == 0                0.0000 mm3
+PASS  JPAD envelope x shell == 0                   0.0000 mm3
+PASS  Main blanket 1.11 envelope x shell == 0      0.0000 mm3
+  JBATT header envelope (top 11.40) x case = 24.87 mm3; mated plug (top 14.50) x case = 24.87 mm3 [KNOWN OPEN: dispositioned in REPORT, not a PASS]
+  island-underside zone: shell material below 9.50 over Main in the island disc: 0.00 mm3 (bosses only, Z >= 8.60 by design)
+  pair overlap: tray-right x centre-infill = 1.2000 mm3
+FAIL  part x part == 0                             max 1.2000 mm3 ('tray-right', 'centre-infill')
+  shelf open 94.5: bbox Z max 83.8 (expect ~83 if the opening direction is right)
+  pose  15.0: overlaps none
+PASS  hinge sweep 15 deg clear                     {}
+  pose  30.0: overlaps none
+PASS  hinge sweep 30 deg clear                     {}
+  pose  45.0: overlaps none
+PASS  hinge sweep 45 deg clear                     {}
+  pose  60.0: overlaps none
+PASS  hinge sweep 60 deg clear                     {}
+  pose  75.0: overlaps none
+PASS  hinge sweep 75 deg clear                     {}
+  pose  90.0: overlaps none
+PASS  hinge sweep 90 deg clear                     {}
+  pose  94.5: overlaps none
+PASS  hinge 94.5: contact only vs shell (stop)     {}
+  shelf<->shell distance at 94.5: 0.000 mm (0 = the by-design stop touch, no overlap)
+PASS  joint band R: iron access clear (trays/infill) 0.0000 mm3
+PASS  joint band L: iron access clear (trays/infill) 0.0000 mm3
+PASS  power board x case parts == 0 (fins pass the slots) 0.0000 mm3
+PASS  power board outline == 176.0 x 15.4 at asm x +-88, y -62.2..-46.8 [-88.0, -62.2, 88.0, -46.8]
+PASS  cell 1 x case parts (shelf closed) == 0      0.0000 mm3
+PASS  cell 2 x case parts (shelf closed) == 0      0.0000 mm3
+PASS  cell 3 x case parts (shelf closed) == 0      0.0000 mm3
+PASS  cells x boards (PB, Wing R/L, Main) == 0   [P3 closure] 0.0000 mm3
+PASS  cell tops clear the shelf underside (>= 0.50) min distance cells->shelf 0.643 mm (cell top 14.65, cutback underside 15.35)
+PASS  cells x shelf(open 94.5) == 0                0.0000 mm3
+PASS  cell removal lift +2 (shelf open) clear      0.0000 mm3
+PASS  cell removal lift +4 (shelf open) clear      0.0000 mm3
+PASS  cell removal lift +8 (shelf open) clear      0.0000 mm3
+PASS  cell removal lift +12 (shelf open) clear     0.0000 mm3
+PASS  jumper envelope W (local X 1.5..5.35) free of case 0.0000 mm3
+PASS  jumper envelope E (local X 170.13..173.2) free of case 0.0000 mm3
+PASS  J1 housing + mated plug (Z<=7.45) free of case 0.0000 mm3; plug top 7.45 vs shelf 15.35
+PASS  Fin 1: x [-82.15,-80.50] y [-59,-50] z [.25,10.5] present 152.2/152.2 mm3
+PASS  Fin 2: x [-27.65,-26.00] y [-59,-50] z [.25,10.5] present 152.2/152.2 mm3
+PASS  Fin 3: x [26.85,28.50] y [-59,-50] z [.25,10.5] present 152.2/152.2 mm3
+PASS  East Fin 4 present (x 80.10..81.75, y -59..-50, z .25..10.5) 152.2/152.2 mm3
+  Fin 4 hardware: Keystone 228 west face 79.85 (fin west face 80.10), back leg max 82.13; PB has no slot there
+PASS  Fin 4 over PCB: 0.10 clear of board top (z >= 0.25), no slot case material in the 0.10 gap above the board top 0.0000 mm3
+PASS  Fin 2 keying shroud 0.80 mm with O6.5 aperture at (y -54.5, z 7.35) material 47.3 (expect 47.3), O6.4 core material 0.000 mm3
+PASS  Fin 2: AA + pip (O5.5) passes the aperture   0.0000 mm3
+PASS  Fin 3 keying shroud 0.80 mm with O6.5 aperture at (y -54.5, z 7.35) material 47.3 (expect 47.3), O6.4 core material 0.000 mm3
+PASS  Fin 3: AA + pip (O5.5) passes the aperture   0.0000 mm3
+PASS  harness tube (r1.5, Z 0.5..3.5) x case parts == 0 0.0000 mm3; centreline 87.4 mm
+PASS  harness tube x boards (PB, Wing R, Main) == 0 0.0000 mm3
+PASS  harness tube x Wing R underside bodies == 0  0.0000 mm3
+  P3 Wing R: plan overlap with cell row 0.000 mm2; with PB 0.091 mm2; min plan distance to cell row 1.831 mm, to PB 0.000 mm
+  P3 Wing L: plan overlap with cell row 0.000 mm2; with PB 0.124 mm2; min plan distance to cell row 1.801 mm, to PB 0.000 mm
+  SW1 disc material 135.1 / 158.3 mm3 (85%); the shortfall is the case south-edge line (disc rim past Y 69.70) and the trackpad rabbet annulus crossing the disc rim at Z 10.30..10.90 — both pre-existing Stage B features, not SW1 features
+PASS  SW1 disc core (r3, field underside zone): plain 22.6 / 22.6 mm3
+PASS  SW1 disc: no feature (material fraction >= 0.85) 135.1 / 158.3 mm3
+PASS  LED disc (-8,13): plain material             39.6 mm3
+PASS  LED disc (+0,13): plain material             39.6 mm3
+PASS  LED disc (+8,13): plain material             39.6 mm3
+PASS  trackpad module x shell == 0 (seat contact only) 0.0000 mm3
+PASS  trackpad module x cover == 0                 0.0000 mm3
+
+FAILURES: ['board->inner-wall rim >= 1.00 (all boards)', 'boards x case parts == 0', 'part x part == 0']

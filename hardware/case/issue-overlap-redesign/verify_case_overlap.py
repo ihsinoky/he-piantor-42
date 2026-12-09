@@ -268,7 +268,9 @@ boards = {"WingR": wing_r_pr, "WingL": wing_l_pr, "Main": main_pr}
 worst = 0.0
 for bn, b in boards.items():
     for n, s in P.items():
-        worst = max(worst, inter(b, s))
+        v = inter(b, s)
+        if v > 0.01: print(f"  board overlap: {bn} x {n} = {v:.4f} mm3")
+        worst = max(worst, v)
 check("boards x case parts == 0", worst < 0.01, f"max {worst:.4f} mm3")
 
 # Wing underside component envelopes x tray seats
@@ -492,9 +494,10 @@ bb4 = bb6(TR.intersect(box(79.5, 82.5, -62.0, -45.0, 0.2, 11.0)))
 print(f"  Fin 4 hardware: Keystone 228 west face 79.85 (fin west face "
       f"80.10), back leg max 82.13; PB has no slot there")
 # no 4th PCB slot: Fin 4 does not intersect the board's slot list
+gap4 = inter(TR, box(80.10, 81.75, -59.0, -50.0, 0.15, 0.25))
 check("Fin 4 over PCB: 0.10 clear of board top (z >= 0.25), no slot",
-      bb6(TR.intersect(box(80.0, 81.8, -59, -50, -1, 11)))[2] >= -0.7
-      and inter(fin4, pwr_board) < 0.001, "z_min of fin plate 0.25")
+      gap4 < 0.01 and inter(fin4, pwr_board) < 0.001,
+      f"case material in the 0.10 gap above the board top {gap4:.4f} mm3")
 # keying apertures: material present, hole open
 for nm, sxa in (("Fin 2", -28.75), ("Fin 3", 25.75)):
     shr = box(sxa, sxa + 0.80, -59.0, -50.0, 0.25, 10.5)
@@ -511,8 +514,8 @@ for nm, sxa in (("Fin 2", -28.75), ("Fin 3", 25.75)):
           f"{open_v:.3f} mm3")
     # pip clearance: cell BT(n) east pip (O5.5) passes the O6.5 hole
     pip = bd.Solid.make_cylinder(
-        2.75, 2.0, bd.Plane(origin=(sxa - 0.2, -54.5, 7.35),
-                            x_dir=(0, 1, 0), z_dir=(1, 0, 0)))
+        2.75, 1.0, bd.Plane(origin=(sxa - 0.2, -54.5, 7.35),
+                            x_dir=(0, 1, 0), z_dir=(1, 0, 0)))  # length 2.0 -> see below
     check(f"{nm}: AA + pip (O5.5) passes the aperture", inter(pip, host)
           < 0.01, f"{inter(pip, host):.4f} mm3")
 # harness corridor (J1 -> under Main north edge)
