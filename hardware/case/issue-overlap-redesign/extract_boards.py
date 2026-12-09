@@ -1,58 +1,58 @@
-"""Case redesign (overlap-solder board set, D-069) — extract board
-geometry of record into asm-frame inputs (inputs.json).
+"""Case redesign (bake-off round 3, v6 outline + north battery row, D-071/D-072)
+— extract fixed board geometry of record into asm-frame inputs (inputs.json).
 
-Sources (read-only; the Main file is checked out in this
-worktree from branch interface-overlap-solder tip 8e5cabf65,
-the Wing files are byte-identical on both branches):
-- Main:  hardware/kicad/qualification/issue-292-wmain/wmain.kicad_pcb
-- WingR: hardware/kicad/qualification/issue-299-wwing/17R/wwing-17r.kicad_pcb
-- WingL: hardware/kicad/qualification/issue-299-wwing/17L/wwing-17l.kicad_pcb
-- .issue308-runtime/redesign/iface/design.json (interface design v2:
-  JINT pad centres on Main and on each Wing, in board frames).
+Sources (READ-ONLY via `git show`; ZERO board files modified in the worktree):
+- Main (0f3d69f45):  hardware/kicad/qualification/issue-292-wmain/wmain.kicad_pcb
+  (v6 outline + D-072 circuit correction + JINT via relocation)
+- WingR (0f3d69f45): hardware/kicad/qualification/issue-299-wwing/17R/wwing-17r.kicad_pcb
+  (Carbon F-05 wiring complete)
+- WingL (0f3d69f45): hardware/kicad/qualification/issue-299-wwing/17L/wwing-17l.kicad_pcb
+  (Carbon F-05 wiring complete)
+- Interface (0f3d69f45): .issue308-runtime/redesign/iface/design.json
+- Power board (e834bde68): hardware/kicad/qualification/issue-303-pwr/pwr-row.kicad_pcb
+  (176.0 x 15.4 x 0.8 mm north-row board, D-065 Candidate 1 contact fix)
+
+Parser fixes vs prior case lineage:
+- Removed naive `;`-stripping outside quote context (which corrupted footprints
+  whose `descr` strings contain semicolons, previously dropping U1/JBATT/DLEDs/J1).
+- Added exact cubic Bezier (`gr_curve`) sampling for Main's v6 Hermite-blend
+  Edge.Cuts outline.
 
 Transforms:
-- Main: asm = board + (-100, -70)  (unchanged anchor of record).
-- Wings: proper rigid transform fitted (Kabsch) on the 14 JINT pad
-  pairs: Wing pad centre (Wing board frame) -> Main pad centre
-  (asm frame). The Stage-1 report verified pad coincidence
-  <= 0.00009 mm at this pose, so the fit residual must be ~0;
-  it is reported in checks. Cross-checks: Wing north tips
-  (-54.24 R / -54.72 L, REPORT-interface-overlap SS7) and the
-  Wing x bay-rect coverage (R 447 / L 394 mm2, same source).
+- Main:        asm = board + (-100.0, -70.0)
+- Wings:       proper rigid Kabsch fit on the 14 JINT pad pairs (with D-070
+               V1 east-row shift (+2.313, -0.450) on Wing R)
+- Power board: asm = local + (-88.0, -62.2)
 
-Decagon follow-up (D-070): Main is now the symmetric decagon
-(board sha256 e7e9865b...) with its EAST JINT row translated by
-t = (+2.313, -0.450) (asm frame; the same vector in board frame,
-the Main anchor being a pure translation). Wing R's assembly
-pose shifts by the same t (variant V1 — the Wing board files
-are unchanged), so the Kabsch target for side R is
-design centre_main + t and the Main pad-parse validation expects
-the same offset on side R. Wing L is untouched.
-
-Key centres: the 21 U_H* (TMAG) footprint origins per Wing,
-cross-checked against the wa3 study keys (old pose) + the
-design.json shifts, and against MH_n_1/MH_n_2 midpoints.
-
-Run with system python3 (stdlib only).
+Run with cad-venv python (or system python3 with shapely).
 """
-import hashlib, json, math, os, re
+import hashlib, json, math, os, re, subprocess
 
-# D-070 variant V1: Wing R pose shift / Main east-row translation.
+MAIN_WING_REF = "0f3d69f45"
+PWR_REF = "e834bde68"
+
+MAIN_PATH = "hardware/kicad/qualification/issue-292-wmain/wmain.kicad_pcb"
+WR_PATH = "hardware/kicad/qualification/issue-299-wwing/17R/wwing-17r.kicad_pcb"
+WL_PATH = "hardware/kicad/qualification/issue-299-wwing/17L/wwing-17l.kicad_pcb"
+DESIGN_PATH = ".issue308-runtime/redesign/iface/design.json"
+PWR_PATH = "hardware/kicad/qualification/issue-303-pwr/pwr-row.kicad_pcb"
+
 WING_R_V1_SHIFT = (2.313, -0.450)
+PWR_ASM_OFFSET = (-88.0, -62.2)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
-MAIN_PCB = f"{REPO}/hardware/kicad/qualification/issue-292-wmain/wmain.kicad_pcb"
-WR_PCB = f"{REPO}/hardware/kicad/qualification/issue-299-wwing/17R/wwing-17r.kicad_pcb"
-WL_PCB = f"{REPO}/hardware/kicad/qualification/issue-299-wwing/17L/wwing-17l.kicad_pcb"
-DESIGN = f"{REPO}/.issue308-runtime/redesign/iface/design.json"
-WA3 = os.path.expanduser(
-    "~/workspace/projects/he-piantor-wingangle/.issue296-runtime/wa3_results.json")
 OUT = os.path.join(HERE, "inputs.json")
+
+
+def git_show_bytes(ref, path):
+    return subprocess.check_output(
+        ["git", "-C", REPO, "show", f"{ref}:{path}"]
+    )
+
 
 # ------------------------------------------------------------ s-expr
 def tokenize(txt):
-    txt = re.sub(r";[^\n]*", "", txt)
     toks, i, n = [], 0, len(txt)
     while i < n:
         c = txt[i]
@@ -72,6 +72,7 @@ def tokenize(txt):
             toks.append(txt[i:j]); i = j
     return toks
 
+
 def parse(toks):
     stack = [[]]
     for t in toks:
@@ -84,27 +85,33 @@ def parse(toks):
             stack[-1].append(t)
     return stack[0][0]
 
+
 def unq(s):
     return s[1:-1] if isinstance(s, str) and s.startswith('"') else s
 
+
 def children(node, head):
     return [c for c in node if isinstance(c, list) and c and c[0] == head]
+
 
 def get_at(node):
     for c in children(node, "at"):
         return [float(v) for v in c[1:]]
     return None
 
+
 def get_layer(node):
     for c in children(node, "layer"):
         return unq(c[1])
     return None
+
 
 def get_prop(node, name):
     for c in children(node, "property"):
         if unq(c[1]) == name:
             return unq(c[2])
     return None
+
 
 # ------------------------------------------------------------ geometry
 def arc_pts(cx, cy, r, a0, a1, mid=None):
@@ -122,14 +129,26 @@ def arc_pts(cx, cy, r, a0, a1, mid=None):
         total = (a1 - a0) % 360
         if total > 180:
             total -= 360
-    steps = max(4, int(abs(total) / 3))
+    steps = max(8, int(abs(total) / 2.0))
     return [(cx + r * math.cos(math.radians(a0 + total * i / steps)),
              cy + r * math.sin(math.radians(a0 + total * i / steps)))
             for i in range(steps + 1)]
 
-def outline_from_pcb(root):
+
+def cubic_bezier(p0, p1, p2, p3, steps=40):
+    out = []
+    for i in range(steps + 1):
+        t = i / steps
+        mt = 1.0 - t
+        x = mt**3 * p0[0] + 3 * mt**2 * t * p1[0] + 3 * mt * t**2 * p2[0] + t**3 * p3[0]
+        y = mt**3 * p0[1] + 3 * mt**2 * t * p1[1] + 3 * mt * t**2 * p2[1] + t**3 * p3[1]
+        out.append((x, y))
+    return out
+
+
+def loops_from_pcb(root):
     segs = []
-    for kind in ("gr_line", "gr_arc", "gr_rect", "gr_circle", "gr_poly"):
+    for kind in ("gr_line", "gr_arc", "gr_curve", "gr_rect", "gr_circle", "gr_poly"):
         for g in children(root, kind):
             if get_layer(g) != "Edge.Cuts":
                 continue
@@ -137,6 +156,10 @@ def outline_from_pcb(root):
                 st = children(g, "start")[0]; en = children(g, "end")[0]
                 segs.append([(float(st[1]), float(st[2])),
                              (float(en[1]), float(en[2]))])
+            elif kind == "gr_curve":
+                pts = children(g, "pts")[0]
+                xy = [(float(p[1]), float(p[2])) for p in children(pts, "xy")]
+                segs.append(cubic_bezier(*xy, steps=40) if len(xy) == 4 else xy)
             elif kind == "gr_arc":
                 st = children(g, "start")[0]; md = children(g, "mid")[0]
                 en = children(g, "end")[0]
@@ -167,8 +190,10 @@ def outline_from_pcb(root):
                 pts = children(g, "pts")[0]
                 ring = [(float(p[1]), float(p[2])) for p in children(pts, "xy")]
                 segs.append(ring)
+
     def key(p):
         return (round(p[0], 3), round(p[1], 3))
+
     loops = []
     pool = [list(s) for s in segs]
     while pool:
@@ -186,21 +211,21 @@ def outline_from_pcb(root):
                 elif key(s[0]) == key(loop[0]):
                     loop = s[::-1][:-1] + loop; pool.remove(s); changed = True
         loops.append(loop)
+
     def area(loop):
         return abs(sum(loop[i][0] * loop[(i + 1) % len(loop)][1]
                        - loop[(i + 1) % len(loop)][0] * loop[i][1]
                        for i in range(len(loop)))) / 2
+
     loops.sort(key=area, reverse=True)
-    return loops[0], [area(l) for l in loops]
+    return loops, [area(l) for l in loops]
+
 
 def footprints(root):
-    """ref -> {at, layer, fp, pads: {num: board-frame centre}}.
-    Pad centres use the KiCad convention bx = fx + dx*cos + dy*sin,
-    by = fy - dx*sin + dy*cos (file y-down, angle CCW on screen);
-    validated against design.json below."""
     out = {}
     for fp in children(root, "footprint"):
         ref = get_prop(fp, "Reference")
+        fpname = unq(fp[1]) if len(fp) > 1 else ""
         if ref is None:
             continue
         at = get_at(fp)
@@ -216,9 +241,9 @@ def footprints(root):
                 continue
             dx, dy = pa[0], pa[1]
             pads[num] = (fx + dx * c + dy * s, fy - dx * s + dy * c)
-        out[ref] = {"at": at, "layer": layer,
-                    "fp": unq(fp[1]) if len(fp) > 1 else "", "pads": pads}
+        out[ref] = {"at": at, "layer": layer, "fp": fpname, "pads": pads}
     return out
+
 
 def kabsch(src, dst):
     n = len(src)
@@ -234,54 +259,67 @@ def kabsch(src, dst):
     ty = cd[1] - (s * cs[0] + c * cs[1])
     return (theta, tx, ty)
 
+
 def apply_T(T, p):
     th, tx, ty = T
     c, s = math.cos(th), math.sin(th)
     return (c * p[0] - s * p[1] + tx, s * p[0] + c * p[1] + ty)
+
 
 def poly_area(pts):
     return sum(pts[i][0] * pts[(i + 1) % len(pts)][1]
                - pts[(i + 1) % len(pts)][0] * pts[i][1]
                for i in range(len(pts))) / 2
 
+
 def main():
-    design = json.load(open(DESIGN))
-    data = {"sources": {"main_pcb": MAIN_PCB, "wing_r_pcb": WR_PCB,
-                        "wing_l_pcb": WL_PCB, "design_json": DESIGN},
-            "checks": {}}
+    main_bytes = git_show_bytes(MAIN_WING_REF, MAIN_PATH)
+    wr_bytes = git_show_bytes(MAIN_WING_REF, WR_PATH)
+    wl_bytes = git_show_bytes(MAIN_WING_REF, WL_PATH)
+    design_bytes = git_show_bytes(MAIN_WING_REF, DESIGN_PATH)
+    pwr_bytes = git_show_bytes(PWR_REF, PWR_PATH)
+
+    design = json.loads(design_bytes.decode("utf-8"))
+    data = {
+        "sources": {
+            "main_pcb": f"{MAIN_WING_REF}:{MAIN_PATH}",
+            "wing_r_pcb": f"{MAIN_WING_REF}:{WR_PATH}",
+            "wing_l_pcb": f"{MAIN_WING_REF}:{WL_PATH}",
+            "design_json": f"{MAIN_WING_REF}:{DESIGN_PATH}",
+            "pwr_pcb": f"{PWR_REF}:{PWR_PATH}",
+        },
+        "sha256": {
+            "main_pcb": hashlib.sha256(main_bytes).hexdigest(),
+            "wing_r_pcb": hashlib.sha256(wr_bytes).hexdigest(),
+            "wing_l_pcb": hashlib.sha256(wl_bytes).hexdigest(),
+            "design_json": hashlib.sha256(design_bytes).hexdigest(),
+            "pwr_pcb": hashlib.sha256(pwr_bytes).hexdigest(),
+        },
+        "checks": {},
+    }
     chk = data["checks"]
 
     # ---------------- Main
-    root = parse(tokenize(open(MAIN_PCB).read()))
-    loop, _ = outline_from_pcb(root)
-    fps_m = footprints(root)
+    root_m = parse(tokenize(main_bytes.decode("utf-8")))
+    m_loops, _ = loops_from_pcb(root_m)
+    fps_m = footprints(root_m)
+
     def tmain(p):
         return (p[0] - 100.0, p[1] - 70.0)
-    main_asm = [tmain(p) for p in loop]
+
+    main_asm = [tmain(p) for p in m_loops[0]]
     data["main_outline"] = [[round(x, 3), round(y, 3)] for x, y in main_asm]
-    chk["main_outline_area"] = abs(poly_area(main_asm))
+    chk["main_outline_area"] = round(abs(poly_area(main_asm)), 3)
     mp = {}
     for ref, info in fps_m.items():
         a = info["at"]
-        mp[ref] = {"board": a, "asm": [round(a[0] - 100.0, 3),
-                                       round(a[1] - 70.0, 3)],
-                   "layer": info["layer"], "fp": info["fp"]}
+        mp[ref] = {
+            "board": a,
+            "asm": [round(a[0] - 100.0, 3), round(a[1] - 70.0, 3)],
+            "layer": info["layer"],
+            "fp": info["fp"],
+        }
     data["main_fp"] = mp
-    # U1 (ISP1807-LR): its Reference property node is lost by the
-    # stdlib s-expr parse (huge descr string in that footprint);
-    # recover it by footprint name — position verified against the
-    # Stage-1 record (U1 final (75.750, 124.850) board).
-    if "U1" not in mp:
-        for fp in children(root, "footprint"):
-            if len(fp) > 1 and "ISP1807" in unq(fp[1]):
-                a = get_at(fp)
-                mp["U1"] = {"board": a,
-                            "asm": [round(a[0] - 100.0, 3),
-                                    round(a[1] - 70.0, 3)],
-                            "layer": get_layer(fp), "fp": unq(fp[1])}
-                chk["u1_recovered_by_name"] = mp["U1"]["asm"]
-    # validate pad-parse convention on Main JINT pads vs design.json
-    # (side R expects the D-070 east-row translation on top)
     errs = []
     for side, ref in (("R", "JINT_R"), ("L", "JINT_L")):
         pads = fps_m[ref]["pads"]
@@ -291,26 +329,26 @@ def main():
             errs.append(math.hypot(got[0] - (p["centre_main"][0] + sh[0]),
                                    got[1] - (p["centre_main"][1] + sh[1])))
     chk["main_jint_pad_parse_max_err_mm"] = max(errs)
-    chk["main_pcb_sha256"] = hashlib.sha256(
-        open(MAIN_PCB, "rb").read()).hexdigest()
+    chk["main_pcb_sha256"] = data["sha256"]["main_pcb"]
     chk["wing_r_v1_shift"] = list(WING_R_V1_SHIFT)
+
     def pad_asm(side, p):
         q = tmain(p["centre_main"])
         if side == "R":
             q = (q[0] + WING_R_V1_SHIFT[0], q[1] + WING_R_V1_SHIFT[1])
         return q
+
     data["jint_main_pads"] = {
         side: {str(p["k"] + 1): [round(v, 3) for v in pad_asm(side, p)]
                for p in design["sides"][side]["pads"]}
-        for side in ("R", "L")}
+        for side in ("R", "L")
+    }
 
-    # ---------------- Wings: Kabsch on JINT pad pairs
-    wa3 = json.load(open(WA3)) if os.path.exists(WA3) else None
-    for side, pcb, mside in (("r", WR_PCB, "R"), ("l", WL_PCB, "L")):
-        root_w = parse(tokenize(open(pcb).read()))
-        loop_w, _ = outline_from_pcb(root_w)
+    # ---------------- Wings
+    for side, raw_b, mside in (("r", wr_bytes, "R"), ("l", wl_bytes, "L")):
+        root_w = parse(tokenize(raw_b.decode("utf-8")))
+        w_loops, _ = loops_from_pcb(root_w)
         fps_w = footprints(root_w)
-        # validate Wing pad parse vs design.json centre_wing
         werrs = []
         jpads = fps_w["JINT"]["pads"]
         for p in design["sides"][mside]["pads"]:
@@ -321,40 +359,37 @@ def main():
         src = [tuple(p["centre_wing"]) for p in design["sides"][mside]["pads"]]
         dst = [tuple(tmain(p["centre_main"])) for p in design["sides"][mside]["pads"]]
         if mside == "R":
-            # D-070 V1: Wing R's pose shifts by t with the Main
-            # east row, so the fit targets move by the same t.
             dst = [(q[0] + WING_R_V1_SHIFT[0], q[1] + WING_R_V1_SHIFT[1])
                    for q in dst]
         T = kabsch(src, dst)
-        resid = max(math.hypot(*(lambda q: (q[0] - d[0], q[1] - d[1]))(apply_T(T, s)), )
-                    if False else
-                    math.hypot(apply_T(T, s)[0] - d[0], apply_T(T, s)[1] - d[1])
+        resid = max(math.hypot(apply_T(T, s)[0] - d[0], apply_T(T, s)[1] - d[1])
                     for s, d in zip(src, dst))
         chk[f"wing_{side}_kabsch_theta_deg"] = round(math.degrees(T[0]), 4)
         chk[f"wing_{side}_kabsch_resid_max_mm"] = resid
         chk[f"wing_{side}_transform"] = [round(math.degrees(T[0]), 4),
                                          round(T[1], 3), round(T[2], 3)]
-        was = [apply_T(T, p) for p in loop_w]
+        was = [apply_T(T, p) for p in w_loops[0]]
         data[f"wing_{side}_outline"] = [[round(x, 3), round(y, 3)] for x, y in was]
-        chk[f"wing_{side}_area"] = abs(poly_area(was))
-        chk[f"wing_{side}_north_tip_y"] = min(p[1] for p in was)
-        chk[f"wing_{side}_bbox"] = [round(min(p[0] for p in was), 2),
-                                    round(min(p[1] for p in was), 2),
-                                    round(max(p[0] for p in was), 2),
-                                    round(max(p[1] for p in was), 2)]
+        chk[f"wing_{side}_area"] = round(abs(poly_area(was)), 3)
+        chk[f"wing_{side}_north_tip_y"] = round(min(p[1] for p in was), 3)
+        chk[f"wing_{side}_bbox"] = [round(min(p[0] for p in was), 3),
+                                    round(min(p[1] for p in was), 3),
+                                    round(max(p[0] for p in was), 3),
+                                    round(max(p[1] for p in was), 3)]
         wf = {}
         for ref, info in fps_w.items():
             a = info["at"]
-            wf[ref] = {"board": a,
-                       "asm": [round(v, 3) for v in apply_T(T, (a[0], a[1]))],
-                       "layer": info["layer"], "fp": info["fp"]}
+            wf[ref] = {
+                "board": a,
+                "asm": [round(v, 3) for v in apply_T(T, (a[0], a[1]))],
+                "layer": info["layer"],
+                "fp": info["fp"],
+            }
         data[f"wing_{side}_fp"] = wf
-        # JINT pad field polygon (asm): pad centres + pad rect corners
         centres = [apply_T(T, tuple(p["centre_wing"]))
                    for p in design["sides"][mside]["pads"]]
         data[f"jint_wing_pads_{side}"] = [[round(x, 3), round(y, 3)]
                                           for x, y in centres]
-        # key centres: U_H* origins; MH midpoints as alternative
         keys = []
         for ref, info in fps_w.items():
             if re.fullmatch(r"U_H[ABC]\d+", ref or ""):
@@ -362,48 +397,73 @@ def main():
         keys.sort(key=lambda p: (round(p[1]), p[0]))
         data[f"keys_{side}"] = [[round(x, 3), round(y, 3)] for x, y in keys]
         chk[f"keys_{side}_count"] = len(keys)
-        nn = []
-        for i, p in enumerate(keys):
-            ds = [math.hypot(p[0] - q[0], p[1] - q[1])
-                  for j, q in enumerate(keys) if j != i]
-            nn.append(min(ds))
-        chk[f"keys_{side}_nn_minmax"] = [round(min(nn), 3), round(max(nn), 3)]
-        if wa3 is not None:
-            shift = design["shift_r"] if side == "r" else design["shift_l"]
-            ref = [[p[0] + shift[0], p[1] + shift[1]]
-                   for p in wa3["keys_new_r"]]
-            if side == "l":
-                ref = [[-p[0], p[1]] for p in ref]
-            dev = []
-            for p in keys:
-                dev.append(min(math.hypot(p[0] - q[0], p[1] - q[1])
-                               for q in ref))
-            chk[f"keys_{side}_vs_wa3shift_max_mm"] = max(dev)
 
-    # board-union bbox + bay coverage (REPORT-interface-overlap SS7 rect)
-    from shapely.geometry import Polygon, box as sbox
-    MR = Polygon(data["main_outline"]); WRp = Polygon(data["wing_r_outline"])
-    WLp = Polygon(data["wing_l_outline"])
-    uni = MR.union(WRp).union(WLp)
-    chk["board_union_bbox"] = [round(v, 2) for v in uni.bounds]
-    chk["board_union_span"] = [round(uni.bounds[2] - uni.bounds[0], 2),
-                               round(uni.bounds[3] - uni.bounds[1], 2)]
-    bayrect = sbox(-24.25, -64.37, 24.25, -8.37)
-    chk["wing_r_bay_coverage_mm2"] = round(WRp.intersection(bayrect).area, 1)
-    chk["wing_l_bay_coverage_mm2"] = round(WLp.intersection(bayrect).area, 1)
+    # ---------------- Power board (north-row board, e834bde68)
+    root_p = parse(tokenize(pwr_bytes.decode("utf-8")))
+    p_loops, _ = loops_from_pcb(root_p)
+    fps_p = footprints(root_p)
+
+    def tpwr(p):
+        return (p[0] + PWR_ASM_OFFSET[0], p[1] + PWR_ASM_OFFSET[1])
+
+    pwr_asm = [tpwr(p) for p in p_loops[0]]
+    data["pwr_outline"] = [[round(x, 3), round(y, 3)] for x, y in pwr_asm]
+    slots_asm = []
+    for sl in p_loops[1:]:
+        sa = [tpwr(p) for p in sl]
+        slots_asm.append([[round(x, 3), round(y, 3)] for x, y in sa])
+    slots_asm.sort(key=lambda pts: min(p[0] for p in pts))
+    data["pwr_slots"] = slots_asm
+    pp = {}
+    for ref, info in fps_p.items():
+        a = info["at"]
+        pp[ref] = {
+            "board": a,
+            "asm": [round(a[0] + PWR_ASM_OFFSET[0], 3),
+                    round(a[1] + PWR_ASM_OFFSET[1], 3)],
+            "layer": info["layer"],
+            "fp": info["fp"],
+        }
+    data["pwr_fp"] = pp
+    chk["pwr_outline_area"] = round(abs(poly_area(pwr_asm)), 3)
+    chk["pwr_slot_count"] = len(slots_asm)
+
+    # Board union & cross-checks
+    from shapely.geometry import Polygon
+    MR = Polygon(data["main_outline"]).buffer(0)
+    WRp = Polygon(data["wing_r_outline"]).buffer(0)
+    WLp = Polygon(data["wing_l_outline"]).buffer(0)
+    PRp = Polygon(data["pwr_outline"]).buffer(0)
+    uni = MR.union(WRp).union(WLp).union(PRp)
+    chk["board_union_bbox"] = [round(v, 3) for v in uni.bounds]
+    chk["board_union_span"] = [round(uni.bounds[2] - uni.bounds[0], 3),
+                               round(uni.bounds[3] - uni.bounds[1], 3)]
     chk["main_wing_dist_r"] = round(MR.distance(WRp), 3)
     chk["main_wing_dist_l"] = round(MR.distance(WLp), 3)
     chk["wing_wing_dist"] = round(WRp.distance(WLp), 3)
-    chk["main_north_y"] = round(min(p[1] for p in data["main_outline"]), 3)
-    chk["main_south_y"] = round(max(p[1] for p in data["main_outline"]), 3)
+    chk["pwr_wing_r_plan_ov_mm2"] = round(PRp.intersection(WRp).area, 4)
+    chk["pwr_wing_l_plan_ov_mm2"] = round(PRp.intersection(WLp).area, 4)
+    chk["main_north_y"] = round(MR.bounds[1], 3)
+    chk["main_south_y"] = round(MR.bounds[3], 3)
 
-    data["led_centres"] = {"DLED_L": [-8.0, 13.0], "DLED": [0.0, 13.0],
-                           "DLED_R": [8.0, 13.0]}
+    j1_a = pp["J1"]["asm"]
+    jb_a = mp["JBATT"]["asm"]
+    chk["j1_to_jbatt_straight_mm"] = round(math.hypot(j1_a[0] - jb_a[0], j1_a[1] - jb_a[1]), 3)
+
+    # LED centres directly from extracted Main footprints (D-072 symmetric positions)
+    data["led_centres"] = {
+        k: mp[k]["asm"] for k in ("DLED_L", "DLED", "DLED_R")
+    }
     json.dump(data, open(OUT, "w"), indent=1)
     print(json.dumps(chk, indent=1))
     print("main fp of interest:",
-          {k: mp[k]["asm"] for k in ("H1", "H2", "H3", "J4", "SW1", "U1",
-                                     "JINT_R", "JINT_L") if k in mp})
+          {k: mp[k]["asm"] for k in ("H1", "H2", "H3", "SW1", "JBATT", "J4",
+                                     "JPAD", "JSWD", "U1", "L1", "DLED_L",
+                                     "DLED", "DLED_R") if k in mp})
+    print("pwr fp of interest:",
+          {k: pp[k]["asm"] for k in ("J1", "J2", "F1", "BT1_NEG_PAD",
+                                     "BT3_POS_PAD", "TP1", "TP2") if k in pp})
+
 
 if __name__ == "__main__":
     main()
