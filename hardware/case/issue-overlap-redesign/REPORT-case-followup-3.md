@@ -1,5 +1,7 @@
 # Case follow-up 3 · design review
 
+> **Superseded.** The HOLD and blocked verification notes below are historical. The shipped STEP and STL files contain the new geometry. The PMO verification and PO decision are recorded below, followed by the fix-pass results.
+
 **HOLD — CAD build and verification blocked.** The generator and gates contain the proposed changes. All STEP and STL files in this directory still describe adopted commit `292a4f879`. Do not fabricate from this pass. No order, charge, release or push.
 
 ![Top view showing four fixed boards, four amber standoffs, H1 in white, H2 and H3 in blue, and the red plug under the dashed HC6 cap](renders/followup3-top.png)
@@ -64,7 +66,7 @@ H1 (0, 9.268) retains the centre screw pilot. The pins locate Main laterally. H1
 
 All axes outside all four outlines. These are direct board distances. The pricing pocket areas 110.9/51.3 mm² and limiting radii 2.25/2.50 could not be reproduced from board boundaries alone. The north field edge is 2.27 from the axis. Right flank to shell pocket ≥8.383 after subtracting boss radius. No board penetration in the proposed columns.
 
-Four flush underside M2×12 countersunk screws enter at Z −2.65 through Ø2.20 tray bores. Split Z 3.35 gives 6.00 engagement into Ø1.70 shell pilots to Z 9.75, 0.40 tip allowance and 1.15 roof. Minimum tray/shell radial stock north 0.90/1.15, flank 1.15/1.40. The head seats in the continuous base.
+Use four **M2×10 countersunk screws** from underneath through Ø2.20 tray bores. A Ø3.8 head seats 0.20 below the Ø4.20 mouth of the 90° countersink, at Z −2.45. The tip reaches Z 7.55, giving about 4.20 engagement from the split at Z 3.35 and 2.20 clearance to the Ø1.70 pilot bottom at Z 9.75. M2×12 leaves only about **0.20 mm** before print and screw tolerances. Roof stock is 1.15. Minimum tray/shell radial stock north 0.90/1.15, flank 1.15/1.40. The head seats in the continuous base.
 
 Both old cable centrelines crossed the north columns. Floor passages now turn to X ±2.25 from Y −3.5 to +2.0. Axis separation from each boss is 4.25, leaving 0.65 EZmate and 0.85 battery tube clearance. Estimated XY lengths 142.10 and 142.72, EZmate ×1.15 = 163.41 of 170. These figures do not prove a continuous 3D bend or mating path above the floor.
 
@@ -111,3 +113,80 @@ to be settled by measuring the physical cap, with a printed-cap skirt
 notch as the fallback; (3) Main uplift retention (H1 + JINT laps) to
 be confirmed at assembly, adding a shell press post only if needed.
 No board change.
+
+## Fix pass 1 · 2026-12-13
+
+Baseline at `078a0e4e2` reproduced 90 PASS / 0 FAIL / 6 DISP. The old
+HOLD referred to `292a4f879` even though the shipped STEP had changed.
+The supersession notice above corrects that history (F3).
+
+### Frame and cap gates (F1, F2)
+
+HC6-R pinned the old global minimum at zero. Its 0.0000 mm opening
+remains DISP. The other 41 keys now have a separate 1.00 mm gate.
+Their minimum is **1.9993 mm** at R (124.056, −27.918). A temporary
+cut reducing that frame to 0.2803 mm triggered FAIL with HC6-R still DISP.
+
+The original verifier assigned DISP unconditionally to these four hits.
+The revised gate uses the measured full-skirt volumes below.
+
+| Key centre (mm) | Obstacle | Baseline (mm³) |
+|---|---|---:|
+| R (38.709, −21.515) | north-shelf | 26.1455 |
+| L (−38.702, −21.545) | north-shelf | 26.4479 |
+| R (31.807, 41.968) | JBATT plug | 6.3901 |
+| L (−31.800, 41.938) | trackpad-cover | 3.4357 |
+
+Injected hits at +0.010000 mm³ stayed DISP for all four pairs.
+At +0.010001 mm³ each failed. A new 0.001 mm³ pair failed too.
+The existing 0.00001 mm³ numerical noise threshold still applies.
+
+### Floor passages and screws (F4, F7)
+
+The original STEP faces at X ±0.25 bounded a 0.50 mm divider.
+Keeping the ±2.25 centrelines and reducing each pass radius from 2.00
+to 1.65 leaves **1.20 mm**. STEP and STL faces at X ±0.60 span the
+actual wall from Y −2.37 to −0.37. The verifier checks continuous stock
+through the central 0.80 mm from Z −0.65 to 1.80.
+
+The Ø3.8 head seats 0.20 mm into the countersink. From Z −2.45,
+M2×12 reaches 9.55, leaving 0.20 mm to the pilot bottom.
+Use **M2×10** for about 4.20 mm engagement and 2.20 mm tip clearance.
+
+### JBATT wire exit (F6)
+
+The old insertion column missed 19.0313 mm³ of the proposed wire
+envelope. The added check reserves the whole plug footprint from
+Z 14.50 to 16.00, bridges east to X 24.75 at Y 32.80–34.30, then
+drops at X 23.25–24.75 to Z 7.25 toward the above-board harness.
+This assumes a 1.50 mm square drop near the north end of the window.
+
+| Obstacle | Wire intersection (mm³) |
+|---|---:|
+| tray-left | 0.0000 |
+| tray-right | 0.0000 |
+| centre-infill | 0.0000 |
+| shell-central | 0.0000 |
+| north-shelf | 0.0000 |
+| plate-left | 0.0000 |
+| plate-right | 0.0000 |
+| latch-slider | 0.0000 |
+| trackpad-cover | 0.0000 |
+| Trackpad module | 0.0000 |
+
+A separate intersection with the HC6-R full-skirt proxy adds
+**2.6625 mm³** above the plug. The four-pair baseline keeps the original
+plug-only measurement. Check the actual wire bend and pressed skirt
+together at assembly. The local envelope does not establish a continuous
+route or the harness minimum bend radius.
+
+### Rebuild and verification
+
+Both CAD scripts exited 0. Full verification gave **93 PASS / 0 FAIL /
+6 DISP**. The divider probe filled 100%. Both floor corridor intersections
+were 0.0000 mm³. Independent STEP imports confirmed nine single solids,
+maximum Z 22.000 mm, zero wire intersection per case part and absolute
+volume differences below 0.001 mm³ against the verified BREPs.
+Only centre-infill STEP and STL geometry changed. Board files and
+`inputs.json` are unchanged. Local milestones are in
+`.followup3-runtime/case-followup-3-fix1.bundle` based on `078a0e4e2`.

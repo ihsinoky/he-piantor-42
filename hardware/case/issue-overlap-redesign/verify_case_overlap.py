@@ -263,7 +263,8 @@ def rot_sq_pts(cx, cy, half, deg):
             for (dx, dy) in [(half, half), (-half, half),
                              (-half, -half), (half, -half)]]
 
-frame_min = 9e9
+hc6_frame = math.inf
+frame_min = math.inf
 frame_worst = None
 for sgn, keys in ((+1, INP["keys_r"]), (-1, INP["keys_l"])):
     deg = -11.0 if sgn > 0 else 11.0
@@ -276,11 +277,15 @@ for sgn, keys in ((+1, INP["keys_r"]), (-1, INP["keys_l"])):
         for t in np.linspace(0, 1, 240):
             pt = hole.boundary.interpolate(t, normalized=True)
             d = pt.distance(reg.boundary) if reg.covers(pt) else 0.
-            if d < frame_min:
+            if sgn > 0 and (kx, ky) == (31.807, 41.968):
+                hc6_frame = min(hc6_frame, d)
+            elif d < frame_min:
                 frame_min = d
-                frame_worst = (round(kx, 1), round(ky, 1))
-check("plate frame including HC6 opening >= 1.00", frame_min >= 1.00,
-      f"min frame {frame_min:.3f} mm at key {frame_worst}", disposition=frame_worst == (31.8, 42.0))
+                frame_worst = (kx, ky)
+check("plate frame excluding HC6-R >= 1.00", 1.00 <= frame_min < math.inf,
+      f"min frame {frame_min:.4f} mm at key {frame_worst}")
+check("HC6-R frame opening", 1.00 <= hc6_frame < math.inf,
+      f"min frame {hc6_frame:.4f} mm", disposition=math.isfinite(hc6_frame))
 
 # ---------------------------------------------------------- 4. BOARDS x CASE
 wing_r_pr = prism_poly(WING_R, BB, BT)
@@ -354,7 +359,13 @@ v_jb_sh = inter(jbatt_plg, P["shell-central"])
 v_jb_cv = inter(jbatt_plg, P["trackpad-cover"])
 v_jb_pr = inter(jbatt_plg, P["plate-right"])
 approach = box(18.45, 23.30, 32.325, 38.675, MT, 24)
-for label, probe in (("mated", jbatt_plg), ("insertion +0.30", approach)):
+# Reserve 1.5 mm over the plug, then turn east and drop to Main
+# through the north end of the window beside HC6-R.
+wire_loop = box(18.75, 23, 32.625, 38.375, 14.5, 16).fuse(
+    box(23, 24.75, 32.8, 34.3, 14.5, 16),
+    box(23.25, 24.75, 32.8, 34.3, 7.25, 14.5))
+for label, probe in (("mated", jbatt_plg), ("insertion +0.30", approach),
+                     ("wire loop and east drop (mm3)", wire_loop)):
     hits = {name: inter(probe, part) for name, part in P.items()}
     hits["module"] = inter(probe, cyl(0, 48, 20, 11.10, 12.40))
     check("JBATT " + label, max(hits.values()) < 1e-5, str(hits))
@@ -370,18 +381,29 @@ for y, radius in ((32.325, 27.55), (38.675, 23.5)):
         probe = box(cx-.02, cx+.02, cy-.02, cy+.02, 11.35, 12.70)
         min_fill = min(min_fill, inter(P["trackpad-cover"], probe) / vol(probe))
     check(f"cover end Y {y} stock 1.35", min_fill > .999, f"min fill {min_fill:.5f}")
+# Frozen full-skirt intersections in mm3, keyed by fixed key and obstacle.
+CAP_BASELINE = {
+    ("r", 38.709, -21.515, "north-shelf"): 26.1455,
+    ("l", -38.702, -21.545, "north-shelf"): 26.4479,
+    ("r", 31.807, 41.968, "JBATT"): 6.3901,
+    ("l", -31.8, 41.938, "trackpad-cover"): 3.4357,
+}
+
+def check_cap(side, x, y, part, overlap):
+    if overlap <= 1e-5:
+        return
+    baseline = CAP_BASELINE.get((side, x, y, part))
+    reference = "new pair" if baseline is None else f"baseline {baseline:.4f}"
+    check(f"cap proxy {side} {x},{y} x {part}", False,
+          f"{overlap:.6f} mm3, {reference}, full skirt to deck",
+          disposition=baseline is not None and overlap <= baseline + 0.01)
+
 for side, angle in (("r", -11), ("l", 11)):
     for x, y in INP["keys_" + side]:
         cap = prism_poly(Polygon(rot_sq_pts(x, y, 8.25, angle)), PT, 22)
         for part, solid in P.items():
-            overlap = inter(cap, solid)
-            if overlap > 1e-5:
-                check(f"cap proxy {side} {x},{y} x {part}", False,
-                      f"{overlap:.4f} mm3, full skirt to deck", disposition=True)
-        hit = inter(cap, jbatt_plg)
-        if hit > 1e-5:
-            check(f"JBATT x cap proxy {side} {x},{y}", False,
-                  f"{hit:.4f} mm3, physical skirt/travel unknown", disposition=True)
+            check_cap(side, x, y, part, inter(cap, solid))
+        check_cap(side, x, y, "JBATT", inter(cap, jbatt_plg))
 
 base = P["centre-infill"]
 for x, wing in ((-13.5, wing_l_pr), (13.5, wing_r_pr)):
@@ -509,6 +531,10 @@ for nm, env in (("West jumper envelope", jmp_w),
     check(f"{nm} x case == 0", v < 0.01, f"{v:.4f} mm3")
 
 # JBATT harness corridor tube
+web = box(-0.4, 0.4, -2.37, -0.37, FLOOR, 1.80)
+web_fill = inter(web, P["centre-infill"]) / vol(web)
+check("floor pass divider >= 0.80 mm", web_fill >= 0.99999, f"fill {web_fill:.6f}")
+
 bt_tube = prism_poly(LineString(PAR["batt_route_floor"]).buffer(1.4, resolution=16),
                      -0.60, 1.75)
 v_bt = max(inter(bt_tube, P[n]) for n in ("tray-left", "tray-right", "centre-infill"))

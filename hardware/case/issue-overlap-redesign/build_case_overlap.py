@@ -660,7 +660,8 @@ EZ_ROUTE_FLOOR = [
 ]
 EZ_ROUTE_FULL = EZ_ROUTE_FLOOR + [(0.0, 20.0)]
 _ez_corr = LineString(EZ_ROUTE_FLOOR[:-2]).buffer(3.2, resolution=4)
-_ez_pass = LineString(EZ_ROUTE_FLOOR[-3:]).buffer(2.0, resolution=4)
+# Leave 1.20 mm between the passes (4.50 pitch minus two 1.65 radii).
+_ez_pass = LineString(EZ_ROUTE_FLOOR[-3:]).buffer(1.65, resolution=4)
 _ez_notch = fuse(prism_poly(_ez_corr, FLOOR, 1.60),
                  prism_poly(_ez_pass, FLOOR, 1.60))
 tray_l = cut(tray_l, _ez_notch)
@@ -676,7 +677,7 @@ BATT_ROUTE_FLOOR = [
 ]
 BATT_ROUTE_FULL = [(83.03, -50.475)] + BATT_ROUTE_FLOOR + [(23.20, 35.50)]
 _bt_corr = LineString(BATT_ROUTE_FLOOR[:-2]).buffer(2.6, resolution=4)
-_bt_pass = LineString(BATT_ROUTE_FLOOR[-3:]).buffer(2.0, resolution=4)
+_bt_pass = LineString(BATT_ROUTE_FLOOR[-3:]).buffer(1.65, resolution=4)
 _bt_notch = fuse(prism_poly(_bt_corr, FLOOR, 1.80),
                  prism_poly(_bt_pass, FLOOR, 1.80))
 tray_r = cut(tray_r, _bt_notch)
@@ -828,7 +829,7 @@ def build_shell():
 shell = cut(build_shell(), box(18.45, 26, 32.325, 38.675, 7, 24))
 shell = report("shell-central+trim", cut(shell, tray_l, tray_r, infill))
 
-# Option 1A. Split each column below the boards. Flush M2x12 from
+# Option 1A. Split each column below the boards. Countersunk M2x10 from
 # underneath through the tray, tapping into a blind shell extension.
 def fix_shell(tray, field, x, y, radius):
     joint = 3.35
