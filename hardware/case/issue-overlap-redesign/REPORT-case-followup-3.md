@@ -101,3 +101,13 @@ frame exception and switch retention at the opened corner; (2) HC6 R
 keycap skirt vs JBATT mated top — needs a physical cap measurement or
 a board/keycap-side disposition; (3) Main uplift retention rests on
 H1 + JINT laps only (the prior skirt claim was refuted by measurement).
+
+## PO decision (2026-12-13 13:30 JST)
+
+PO accepted the recommended path for the three open points: (1) the
+plate-right HC6 frame-0 local exception is accepted, switch retention
+to be confirmed on the printed part; (2) HC6 R keycap skirt vs JBATT
+to be settled by measuring the physical cap, with a printed-cap skirt
+notch as the fallback; (3) Main uplift retention (H1 + JINT laps) to
+be confirmed at assembly, adding a shell press post only if needed.
+No board change.
