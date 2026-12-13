@@ -1553,3 +1553,17 @@ The 4-cell pack count (`AA x4`) and housing adopted here (AA x4 single row in an
 - **Also evaluated and rejected (round 2b, PO rejection 2026-12-07):** the **fin-less (butt-contact) configuration** was rejected because of **momentary-open risk under desk-level shock vs the board's ~1 ms holdup, and loss of reverse-insertion keying**.
 - **Keystone 5231 datasheet correction (record-wide):** official Keystone engineering drawing `5231` / `5231TR` shows it is an **SMT leaf-spring contact** (`13.84 mm` tall, `7.62 × 5.08 mm` minimum pad / `6.99 mm` tail depth, `60.45 mm` AA span), **NOT** a positive button with a keying recess / location facility. Earlier Issue #303 records stating otherwise have been corrected.
 - **Consequences / still open:** (1) Case follow-up inherits the exact East Fin 4, `Ø6.5 mm` keying aperture, and outer-end jumper clearance spec recorded in `.issue303-runtime/design-note.md`. (2) **Open bench gate:** `Keystone 209` back-leg positive contact through the `0.80 mm` PETG `Ø6.5 mm` keying aperture (and minimum-length `49.20 mm` AA preload / optional `0.50 mm` shim check) is **not bench-verified** and remains an outstanding bench gate prior to manufacturing release. (3) Parts ordering remains a separate PO gate.
+
+## D-074: Case adoption — Neon round-3 case with follow-up passes 1–4 (Issue #292)
+
+- **Status:** Accepted by PO 2026-12-10 (「Neon案を採用する」); follow-up
+  items decided 2026-12-13 (JBATT pocket, H2/H3 crescent seats, shell
+  1A standoffs, HC6 frame-0 exception, shell relief slots + hinge-pin
+  grooves). Recorded 2026-12-13 per PO decision pack.
+- **Decision:** Nine-part case, Z ≤ 22.000, on branch history
+  case-redesign-overlap → case-followup-3 (pass 4 tip 6940ca462,
+  verify 101 PASS / 0 FAIL / 6 DISP). Physical checks pending print:
+  HC6 retention, keycap skirt vs JBATT, Main uplift.
+- **J1 note (power board, PO 2026-12-13):** tab copper-to-edge
+  0.22 mm accepted; specify precision routing (±0.1) at order;
+  JLCPCB CLOSE explicitly noted in FABRICATION.md.
