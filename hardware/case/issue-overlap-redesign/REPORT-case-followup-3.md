@@ -190,3 +190,89 @@ volume differences below 0.001 mm³ against the verified BREPs.
 Only centre-infill STEP and STL geometry changed. Board files and
 `inputs.json` are unchanged. Local milestones are in
 `.followup3-runtime/case-followup-3-fix1.bundle` based on `078a0e4e2`.
+
+## Pass 4 · Shell assembly relief (option A, 2026-12-13)
+
+### Reproduction and fit
+
+At e3fe2a71f the seated shell cleared the infill, but the field's upward
+swept prism crossed **273.588592 mm³** of it. This is the volume crossed
+along the path. The peak instantaneous overlap of 38.50 mm³ gives the
+minimum nominal web relief. Running the new path tests on the original
+BREPs independently rejected that drop and both pin slides (16.179202
+mm³ of shelf per side).
+
+I chose a **0.15 mm nominal gap per mating side** for calibrated FDM.
+The four through-slots span |X| 0.35–4.15 and 8.75–11.05, from the new
+north edge Y −0.22 through Y 2.28 in the 9.50–10.90 field. Their area
+times thickness gives 42.70 mm³ after moving the edge. The shell also
+follows a 0.15 inward offset of the inner rim. Leave the four column
+seats at Z 3.35 in bearing contact. Qualify the printer with mating
+coupons and keep combined XY error below 0.10 mm to leave at least
+0.05 running clearance. Deburr and dry-fit before tightening.
+
+The stop keeps its Y 1.88 contact face. A 0.70 wide nose fits between
+the bosses and joins a 1.10 × 1.10 rear root beyond the webs. Use a
+fine nozzle and verify the slicer fills the nose with two 0.35 mm lines.
+The verifier checks solid material from Z 9.50 to 19.10. The stepped
+section has 1.49 mm² versus 1.35 originally. For fore-aft bending its
+minimum section modulus is 0.314 mm³ versus 0.338 originally. A 1 N
+tip load at 8.20 mm gives about 26 MPa nominal root stress, excluding
+stress concentrations and layer effects. Treat this as a light travel
+stop. Proof-test print adhesion and repeated opening before release.
+
+### Hardware and assembly order
+
+1. Fit the base, electronics and plates. Dress both floor runs and the
+   local JBATT loop clear of columns. Leave caps, trackpad, cover, shelf,
+   latch and pins off.
+2. Lower the aligned shell vertically from +20 mm. Secure from beneath
+   with four M2×10 countersunk screws.
+3. Hold the shelf 90° open (−90° about X), lower onto the hinge axis
+   and swing closed while maintaining alignment. A closed drop binds.
+4. Use two smooth **Ø2.00 × 10.20 mm** pins with deburred ends. Gauge
+   the Ø2.10 bores and R1.05 shelf grooves after printing and finish
+   to size as needed. There is only 0.05 mm nominal radial clearance.
+   With latch absent, approach from 20 mm south at Z 19.30, |X| 11.0–21.2.
+   At Y −0.57 slide each inward along the groove (|X| 10.90–21.30)
+   to |X| 0.60–10.80. Retain with a tiny dot of non-wicking,
+   material-compatible epoxy in each 0.10 mm outer recess, bonded to
+   the fixed boss and pin end only. Keep flush and clear of rotating
+   parts. Cure and check free travel and axial retention.
+5. Fit latch and trackpad hardware including cover afterward. Check
+   harness bends, tooling, latch action and cap clearances separately.
+   Existing cap dispositions remain open.
+
+### Verification
+
+Measured minimum shell-to-infill distance was 0.150 mm in each of
+the north field and south skirt windows. Net shell volume decreased
+87.196765 mm³ including edge and rim changes. The R1.05 grooves
+removed 36.021501 mm³. Independent checks at shell lifts 0.2, 1, 2,
+5 and 10 mm found zero infill overlap. As a control, lifting the closed
+grooved shelf 3 mm still gave 9.349243 mm³ against the infill.
+
+For continuous drop coverage, extrude every horizontal bottom face
+23 mm upward. Each prism extends beyond the retained obstacles.
+Test the pin's transverse capsule and axial cylinder on each side,
+including the first seated pin during the second insertion. Report
+the largest individual common volume with a 10⁻⁷ mm³ threshold.
+The shelf tests sample lifts 20, 15, 10, 7, 5, 4, 3, 2, 1, 0.5 and 0
+at 90° open, then 75°, 60°, 45°, 30°, 15° and closed. Intermediate
+shelf poses are unverified.
+
+All nine STEP imports were single solids with maximum Z 22.000 mm.
+Both updated STL meshes had exactly one opposite mate per directed
+edge. The regenerated cover STEP had zero difference volume in both
+directions, so the prior file was retained. Only shell and shelf
+exports changed. No board files or inputs.json changed.
+
+Full rebuild and verification exited 0 with **101 PASS / 0 FAIL /
+6 DISP**. All 15 shell prisms, both continuous pin paths and all
+sampled shelf poses cleared every retained obstacle (maximum 0 mm³).
+The stop root passed and contact rose from zero at 94° to 0.0006272
+mm³ at 94.5°. Local milestones based on e3fe2a71f are in
+`.followup3-runtime/case-followup-3-pass4.bundle`.
+
+Estimated token usage is roughly 30k input and output combined,
+including tool results. Exact billed usage is unavailable in-session.

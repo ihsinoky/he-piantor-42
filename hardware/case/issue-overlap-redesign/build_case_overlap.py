@@ -346,7 +346,8 @@ RUN_CLR = 0.40
 BOSS_SPANS = [(0.5, 4.0), (8.9, 10.9)]
 KNUCKLE_SPANS = [(4.3, 8.6)]
 FIELD_Z1 = 10.90
-STOP_HALF = 0.45
+DROP_GAP = 0.15
+STOP_HALF = BOSS_SPANS[0][0] - DROP_GAP
 STOP_Y0, STOP_Y1, STOP_TOP = 1.88, 3.38, 19.10
 
 # Symmetric 3-piece bottom slices (Item 4 / F-11a):
@@ -785,7 +786,14 @@ BOSS_ANGLES = (45, 145, 225, 315)
 def build_shell():
     # Extended into the v6 R 29.9 south arc (retiring old Y=69.70 flat chop
     # so Main south arc to Y=72.70 and SW1 (-5.0, 70.0) are fully housed).
-    plan = sbox(-46.0, -0.37, 46.0, 80.0).difference(PLATES_EXP)
+    plan = sbox(-46.0, WALL_OUT_Y + DROP_GAP, 46.0, 80.0).difference(PLATES_EXP)
+    # Carry each web footprint through the field, open to the north.
+    web_end = AX_Y + WRAP_R + DROP_GAP
+    for a, b in BOSS_SPANS:
+        for side in (-1, 1):
+            lo, hi = sorted((side*a, side*b))
+            plan = plan.difference(sbox(lo-DROP_GAP, WALL_OUT_Y,
+                                        hi+DROP_GAP, web_end))
     parts = [prism_poly(plan, FIELD_Z0, FIELD_Z1)]
     # South skirt lies outside Main in plan. Do not credit it for uplift.
     sk_band = ENV_IN.difference(ENV_IN.buffer(-2.5)) \
@@ -821,8 +829,10 @@ def build_shell():
         s = cut(s, cyl(sx, sy, 0.8, 8.30, 11.20))
     # Opening stop post (hinge ~94.5 deg contact)
     s = fuse(s, box(-STOP_HALF, STOP_HALF, STOP_Y0, STOP_Y1, 10.0, STOP_TOP))
-    # Stay strictly inside ENV_IN
-    s = as_solid(s.intersect(prism_poly(ENV_IN, -3.0, 23.0)))
+    # Widen the stop behind the webs, keeping its contact face at Y=1.88.
+    s = fuse(s, box(-0.55, 0.55, web_end, STOP_Y1, 10.0, STOP_TOP))
+    # Leave a running gap along the inside of the case rim.
+    s = as_solid(s.intersect(prism_poly(ENV_IN.buffer(-DROP_GAP), -3.0, 23.0)))
     return report("shell-central", s)
 
 # Extend east through the plate boundary to avoid a detached field sliver.
@@ -1057,6 +1067,9 @@ for _s in _srcs:
         _trimmed = cut(_trimmed, rot_ax(_s, 94.5))
 _removed = cut(_piece, _trimmed)
 shelf = cut(shelf, _removed)
+# Axial access from both sides for two 2 x 10.2 mm hinge pins.
+for lo, hi in ((-21.30, -10.90), (10.90, 21.30)):
+    shelf = cut(shelf, xcyl(lo, hi, 1.05, AX_Y, AX_Z))
 shelf = report("north-shelf+swingtrim", shelf)
 
 # ================================================================ EXPORTS

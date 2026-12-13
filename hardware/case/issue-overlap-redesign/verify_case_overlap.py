@@ -645,6 +645,67 @@ check("trackpad module x shell == 0", inter(mod, P["shell-central"]) < 0.01,
 check("trackpad module x cover == 0", inter(mod, P["trackpad-cover"]) < 0.01,
       f"{inter(mod, P['trackpad-cover']):.4f} mm3")
 
+# Assembly order matters. Test each obstacle separately, including overlapping
+# component proxies. Keep the pin, cover, latch and shelf out of the shell path.
+from OCP.BRepAlgoAPI import BRepAlgoAPI_Common
+
+def path_gate(name, poses, fixed):
+    worst = 0.0
+    witness = None
+    for pose, moving in poses:
+        for label, obstacle in fixed.items():
+            common = BRepAlgoAPI_Common(moving.wrapped, obstacle.wrapped)
+            if not common.IsDone():
+                raise RuntimeError((name, pose, label))
+            volume = sum(abs(s.volume) for s in bd.Compound(common.Shape()).solids())
+            if volume > worst:
+                worst, witness = volume, (pose, label)
+    check(name, worst <= 1e-7, f"max {worst:.9g} mm3 {witness or ''}")
+
+fixed = {n: P[n] for n in ("tray-left", "tray-right", "centre-infill",
+                            "plate-left", "plate-right")}
+fixed.update(boards, cells=cells, Fly=fly_board, USB=fly_shell, housing=housing,
+             battery_route=bt_tube, ez_route=ez_tube, wire=wire_loop,
+             J4=j4plug, JBATT=jbatt_plg, U1=u1, L1=l1, JPAD=jpad, blanket=blanket)
+shell = P["shell-central"]
+# Every vertical ray starts on a horizontal bottom face. Extruding each
+# past the tallest obstacle covers the full drop without a pose increment.
+bottom = [f for f in shell.faces() if f.normal_at().Z < -1e-8]
+check("shell drop prism coverage", bool(bottom) and
+      all(f.geom_type == bd.GeomType.PLANE and f.normal_at().Z < -0.99999999
+          for f in bottom) and shell.bounding_box().min.Z + 23 >
+      max(s.bounding_box().max.Z for s in fixed.values()), f"{len(bottom)} faces")
+path_gate("continuous vertical shell drop",
+          ((i, bd.Solid.extrude(f, (0, 0, 23))) for i, f in enumerate(bottom)), fixed)
+# Check the whole post through its root into the field. The existing hinge
+# tolerance can hide the small first contact at 94.5 degrees.
+post = box(-.35, .35, 1.88, 2.28, 9.5, 19.1).fuse(
+    box(-.55, .55, 2.28, 3.38, 9.5, 19.1))
+check("opening stop and full root retained",
+      abs(inter(post, shell) - post.volume) < 1e-6)
+touch = inter(post, rot_open(shelf, 94.5))
+check("opening stop onset between 94 and 94.5 degrees",
+      inter(post, rot_open(shelf, 94)) < 1e-7 and touch > 1e-7,
+      f"{touch:.7f} mm3 at 94.5")
+fixed["shell-central"] = shell
+upright = rot_open(shelf, 90)
+path_gate("shelf drop at 90 degrees (sampled)",
+          ((z, upright.moved(bd.Location((0, 0, z))))
+           for z in (20, 15, 10, 7, 5, 4, 3, 2, 1, .5, 0)), fixed)
+path_gate("shelf closing swing (sampled)",
+          ((deg, rot_open(shelf, deg)) for deg in (75, 60, 45, 30, 15, 0)), fixed)
+fixed["north-shelf"] = shelf
+for side in (-1, 1):
+    # Transverse sweep is a capsule in YZ. The axial sweep includes
+    # the near round end and the complete seated pin.
+    lo, hi = sorted((11*side, 21.2*side))
+    start = xcyl(lo, hi, 1, AX_Y+20, AX_Z)
+    approach = box(lo, hi, AX_Y, AX_Y+20, AX_Z-1, AX_Z+1)
+    axial = xcyl(*sorted((.6*side, 21.2*side)), 1, AX_Y, AX_Z)
+    path_gate(f"continuous pin insertion side {side:+d}",
+              [("start", start), ("approach", approach), ("slide", axial)], fixed)
+    fixed[f"pin {side}"] = xcyl(*sorted((.6*side, 10.8*side)), 1, AX_Y, AX_Z)
+
 print()
 print("DISPOSITIONED ITEMS:", len(DISPOSITIONS))
 for nm, dt in DISPOSITIONS:
