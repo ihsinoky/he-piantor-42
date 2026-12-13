@@ -106,3 +106,16 @@ contacts are in place.
 TP1 (east edge, on the return pour) = pack positive **before** the PTC
 (PACK_POS_RAW); TP2 (south-west) = pack negative (PACK_NEG). A tripped
 PTC therefore cannot mask a pack reading.
+
+## Row-board routing hold · 2026-12-13
+
+This note applies to `../pwr-row.kicad_pcb` (SHA-256
+`2f3b40581575b1c5f859a138f10c7df35bd7648256c4be1390623b16563a5785`).
+The bay-board artwork above remains separate.
+
+**J1 CLOSE — 0.22 mm.** Both BM02B-GHS-TBT reinforcement lands on F.Cu
+are 0.2200 mm inside the east edge. The containment check found two CLOSE
+items, zero crossings and zero touches. Require precision routing at J1.
+Confirm the fabricator's profile tolerance and copper registration together
+preserve clearance at both tabs. Inspect the finished edge for exposed or
+damaged copper before assembly. Hold release pending fabrication confirmation.

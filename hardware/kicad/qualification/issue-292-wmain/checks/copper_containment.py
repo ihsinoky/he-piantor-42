@@ -112,7 +112,8 @@ def items(board):
                 poly = Polygon([(c[0] + dx * cs - dy * sn, c[1] + dx * sn + dy * cs)
                                 for dx, dy in ((-w/2, -h/2), (w/2, -h/2), (w/2, h/2), (-w/2, h/2))])
             for l in layers:
-                yield dict(kind='pad', net=net, layer=LNAME[l],
+                yield dict(kind='pad', ref=ref, number=pad.GetNumber(), footprint=str(f.GetFPID().GetLibItemName()),
+                           net=net, layer=LNAME[l],
                            desc=f"pad {ref}.{pad.GetNumber()} [{net}] @({c[0]:.3f},{c[1]:.3f}) {w:.2f}x{h:.2f}",
                            poly=poly)
     for z in board.Zones():
