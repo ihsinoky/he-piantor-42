@@ -1,6 +1,6 @@
 """Verification suite for the bake-off round 3 v6 case rebuild.
 
-Loads the exported BREPs (.bakeoff3-runtime/asm3d/) and verifies every
+Loads the exported BREPs (.followup3-runtime/asm3d/) and verifies every
 invariant of the 42-check lineage PLUS the new D-065/D-071/D-072/Carbon
 v6 checks:
 - Envelope max Z == 22.00, built span == envelope span
@@ -41,7 +41,7 @@ import json, math, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 INP = json.load(open(os.path.join(HERE, "inputs.json")))
-ASM = os.path.join(REPO, ".bakeoff3-runtime", "asm3d")
+ASM = os.path.join(REPO, ".followup3-runtime", "asm3d")
 PAR = json.load(open(os.path.join(ASM, "params.json")))
 
 ZB, FLOOR = -2.65, -0.65
@@ -71,21 +71,16 @@ def load(name):
 def vol(s):
     if s is None:
         return 0.0
-    try:
-        return s.volume
-    except Exception:
-        try:
-            return sum(x.volume for x in s)
-        except Exception:
-            return 0.0
+    if isinstance(s, (list, bd.ShapeList)):
+        return sum(x.volume for x in s)
+    return s.volume
 
 def inter(a, b):
     if a is None or b is None:
         return 0.0
-    try:
-        return vol(a.intersect(b))
-    except Exception:
-        return 0.0
+    if isinstance(a, (list, bd.ShapeList)):
+        return sum(inter(piece, b) for piece in a)
+    return vol(a.intersect(b))
 
 def bb6(s):
     items = list(s) if isinstance(s, (list, bd.ShapeList)) else [s]
@@ -176,6 +171,7 @@ for n, s in P.items():
     bb = s.bounding_box()
     maxz = max(maxz, bb.max.Z)
     ns = len(s.solids()) if hasattr(s, "solids") else 1
+    check(f"{n} connected", ns == 1, f"{ns} solids")
     print(f"  {n:16s} solids={ns} X {bb.min.X:8.2f}..{bb.max.X:8.2f} "
           f"Y {bb.min.Y:8.2f}..{bb.max.Y:8.2f} Z {bb.min.Z:6.2f}..{bb.max.Z:6.2f}")
 check("max Z == 22.00", abs(maxz - 22.00) < 0.01, f"max Z {maxz:.3f}")
@@ -273,21 +269,25 @@ for sgn, keys in ((+1, INP["keys_r"]), (-1, INP["keys_l"])):
     deg = -11.0 if sgn > 0 else 11.0
     reg = unary_union([Polygon(rot_sq_pts(kx, ky, 9.0, deg)) for (kx, ky) in keys])
     reg = reg.buffer(2.0).buffer(-2.0).intersection(ENV_IN.buffer(-0.3))
+    if sgn > 0:
+        reg = reg.difference(sbox(18, 32.325, 25.5, 39.5))
     for (kx, ky) in keys:
         hole = Polygon(rot_sq_pts(kx, ky, 7.0, deg))
         for t in np.linspace(0, 1, 240):
             pt = hole.boundary.interpolate(t, normalized=True)
-            d = pt.distance(reg.boundary)
+            d = pt.distance(reg.boundary) if reg.covers(pt) else 0.
             if d < frame_min:
                 frame_min = d
                 frame_worst = (round(kx, 1), round(ky, 1))
-check("plate frame any-direction >= 1.00", frame_min >= 1.00,
-      f"min frame {frame_min:.3f} mm at key {frame_worst}")
+check("plate frame including HC6 opening >= 1.00", frame_min >= 1.00,
+      f"min frame {frame_min:.3f} mm at key {frame_worst}", disposition=frame_worst == (31.8, 42.0))
 
 # ---------------------------------------------------------- 4. BOARDS x CASE
 wing_r_pr = prism_poly(WING_R, BB, BT)
 wing_l_pr = prism_poly(WING_L, BB, BT)
 main_pr = prism_poly(MAIN, MB, MT)
+for ref in ("H1", "H2", "H3"):
+    main_pr = main_pr.cut(cyl(*INP["main_fp"][ref]["asm"], 1.10, MB-.1, MT+.1))
 pwr_pr = prism_poly(PWR, FLOOR, 0.15)
 boards = {"WingR": wing_r_pr, "WingL": wing_l_pr, "Main": main_pr, "PwrRow": pwr_pr}
 worst = 0.0
@@ -353,22 +353,69 @@ jbatt_plg = box(18.75, 23.00, 32.625, 38.375, MT, MT + 7.30)   # Z 7.20..14.50
 v_jb_sh = inter(jbatt_plg, P["shell-central"])
 v_jb_cv = inter(jbatt_plg, P["trackpad-cover"])
 v_jb_pr = inter(jbatt_plg, P["plate-right"])
-check("BOARD-SIDE AUDIT: Main JBATT (Z 14.5) x case == 0",
-      max(v_jb_sh, v_jb_cv, v_jb_pr) < 0.01,
-      f"shell={v_jb_sh:.2f} cover={v_jb_cv:.2f} plate-right={v_jb_pr:.2f} mm3 "
-      f"(vertical BM02B-GHS-TBT on fixed Main exceeds field/plate Z 9.4..10.9; stop-and-report)",
-      disposition=True)
+approach = box(18.45, 23.30, 32.325, 38.675, MT, 24)
+for label, probe in (("mated", jbatt_plg), ("insertion +0.30", approach)):
+    hits = {name: inter(probe, part) for name, part in P.items()}
+    hits["module"] = inter(probe, cyl(0, 48, 20, 11.10, 12.40))
+    check("JBATT " + label, max(hits.values()) < 1e-5, str(hits))
 
-# Diagnostic audit: Main H2/H3 M2 screw shank (r=1.0) vs lapped Wing 17L/17R PCB
-h2_scr = cyl(-13.5, 8.5, 1.0, 3.0, MT)
-h3_scr = cyl(13.5, 8.5, 1.0, 3.0, MT)
-v_h2_w = inter(h2_scr, wing_l_pr)
-v_h3_w = inter(h3_scr, wing_r_pr)
-check("BOARD-SIDE AUDIT: Main H2/H3 M2 shank x Wing == 0",
-      max(v_h2_w, v_h3_w) < 0.01,
-      f"H2xWingL={v_h2_w:.3f} H3xWingR={v_h3_w:.3f} mm3 "
-      f"(H2/H3 sit 0.33 mm inboard of Wing edge; D-bosses clear Wings 0.000, M2 shank intrudes 0.67 mm; stop-and-report)",
-      disposition=True)
+# D-042 leaves the cap profile unmeasured. Test a full skirt down to
+# deck level and keep any clash visible until a swept profile exists.
+for y, radius in ((32.325, 27.55), (38.675, 23.5)):
+    # Probe 0.2 mm inside each exposed end, away from the inner chamfer.
+    cy = y + (-.2 if y < 35 else .2)
+    min_fill = 1.0
+    for r in np.arange(20.6, radius-.1, .1):
+        cx = math.sqrt(r*r - (cy-48)**2)
+        probe = box(cx-.02, cx+.02, cy-.02, cy+.02, 11.35, 12.70)
+        min_fill = min(min_fill, inter(P["trackpad-cover"], probe) / vol(probe))
+    check(f"cover end Y {y} stock 1.35", min_fill > .999, f"min fill {min_fill:.5f}")
+for side, angle in (("r", -11), ("l", 11)):
+    for x, y in INP["keys_" + side]:
+        cap = prism_poly(Polygon(rot_sq_pts(x, y, 8.25, angle)), PT, 22)
+        for part, solid in P.items():
+            overlap = inter(cap, solid)
+            if overlap > 1e-5:
+                check(f"cap proxy {side} {x},{y} x {part}", False,
+                      f"{overlap:.4f} mm3, full skirt to deck", disposition=True)
+        hit = inter(cap, jbatt_plg)
+        if hit > 1e-5:
+            check(f"JBATT x cap proxy {side} {x},{y}", False,
+                  f"{hit:.4f} mm3, physical skirt/travel unknown", disposition=True)
+
+base = P["centre-infill"]
+for x, wing in ((-13.5, wing_l_pr), (13.5, wing_r_pr)):
+    pin = cyl(x, 8.5, .98, MB, 7.0)
+    local = base.intersect(cyl(x, 8.5, 3.51, FLOOR, MT))
+    clash = inter(local, wing)
+    bearing = inter(base, cyl(x, 8.5, 3.5, MB-.05, MB)) / .05 - math.pi*1.1**2
+    filled = inter(pin, base)
+    check(f"locator at {x} x Wing", clash < 1e-5 and bearing > 10
+          and abs(filled - pin.volume) < 1e-5,
+          f"{clash:.4f} mm3, pin {filled:.4f}, bearing >= {bearing:.2f} mm2")
+check("H1 retains pilot", inter(base, cyl(0, 9.268, 1, 1, MB)) < 1e-5
+      and inter(base, cyl(0, 9.268, 3, 1, MB)) > 120)
+
+for x, y, r, owner in ((-6.5, 1.9, 2, "centre-infill"),
+                       (6.5, 1.9, 2, "centre-infill"),
+                       (-36.1, 29, 2.25, "tray-left"),
+                       (36.1, 29, 2.25, "tray-right")):
+    column = cyl(x, y, r, FLOOR, FIELD_Z0)
+    gap = min(Point(x, y).distance(poly) for poly in (MAIN, WING_L, WING_R, PWR)) - r
+    hit = max(inter(column, b) for b in [*boards.values(), approach])
+    check(f"1A column {x} board and insertion clearance",
+          gap > .25 and hit < 1e-5, f"{gap:.4f} mm, {hit:.4f} mm3")
+    for part, lo, hi, bore in ((owner, FLOOR, 3.35, 1.10),
+                                ("shell-central", 3.35, FIELD_Z0, .85)):
+        stock = inter(P[part], cyl(x, y, r, lo, hi))
+        void = inter(P[part], cyl(x, y, bore, lo, hi))
+        check(f"1A {x} {part} annulus and bore",
+              abs(stock - math.pi*(r*r-bore*bore)*(hi-lo)) < .001 and void < 1e-5,
+              f"stock {stock:.4f}, bore intrusion {void:.4f} mm3")
+    head = bd.Solid.make_cone(2, 1, 1, bd.Plane(origin=(x, y, ZB)))
+    check(f"1A {x} flush head and pilot depth",
+          inter(P[owner], head) < 1e-5 and
+          inter(P["shell-central"], cyl(x, y, .85, 3.35, 9.75)) < 1e-5)
 
 # ---------------------------------------------------------- 6. PART x PART
 worst = 0.0

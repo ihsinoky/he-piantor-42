@@ -19,7 +19,7 @@ from matplotlib.patches import Circle, Rectangle, Polygon as MplPoly
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 INP = json.load(open(os.path.join(HERE, "inputs.json")))
-ASM = os.path.join(REPO, ".bakeoff3-runtime", "asm3d")
+ASM = os.path.join(REPO, ".followup3-runtime", "asm3d")
 PAR = json.load(open(os.path.join(ASM, "params.json")))
 OUTD = os.path.join(HERE, "renders")
 os.makedirs(OUTD, exist_ok=True)
@@ -135,6 +135,8 @@ for a in PAR["boss_angles"]:
                          PAD_C0[1] + 26.7 * math.sin(t)), 2.0,
                         fc="none", ec="#00838f", lw=0.9, zorder=7))
 
+for x, y, radius in [(-6.5, 1.9, 2), (6.5, 1.9, 2), (-36.1, 29, 2.25), (36.1, 29, 2.25)]:
+    ax.add_patch(Circle((x, y), radius, fc="#edac39", ec="#754200", zorder=9))
 # Mounting bosses: Main H1/H2/H3 + all 8 Wing holes (highlight restored tip bosses)
 for h in ("H1", "H2", "H3"):
     hx, hy = INP["main_fp"][h]["asm"]
@@ -197,12 +199,12 @@ ax.annotate("Vacated centre bay (Objection-02)\npower sw + TP adapter + restored
             fontsize=8.5, color="#2e7d32", fontweight="bold",
             bbox=dict(fc="white", ec="none", alpha=0.82, pad=2.0),
             arrowprops=dict(arrowstyle="->", color="#2e7d32", lw=1.1))
-ax.annotate("Main H1/H2/H3\n(north strip; H2/H3\nD-boss clear of Wing)",
+ax.annotate("Main H1/H2/H3\n(north strip; H2/H3\nlocator pins)",
             xy=(-13.5, 8.5), xytext=(-78, 22),
             fontsize=8.4, color="#0d47a1", fontweight="bold",
             bbox=dict(fc="white", ec="none", alpha=0.82, pad=1.8),
             arrowprops=dict(arrowstyle="->", color="#0d47a1", lw=1.1))
-ax.annotate("JBATT (23.2,35.5)\n[board-side Z audit!]",
+ax.annotate("JBATT (23.2,35.5)\nopen pocket",
             xy=(23.2, 35.5), xytext=(62, 54),
             fontsize=8.8, color="#e65100", fontweight="bold",
             bbox=dict(fc="white", ec="none", alpha=0.85, pad=1.8),

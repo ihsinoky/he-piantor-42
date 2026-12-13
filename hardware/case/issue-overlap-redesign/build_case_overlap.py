@@ -31,7 +31,7 @@ Key design updates vs case-redesign-overlap (baa56b42f):
    X +/-88.0; discrete snap tongues on pad-free edge strips; clear
    outer-end jumper envelopes & J1 vertical/southward harness exit
    corridor to Main JBATT (23.2, 35.5).
-4. Main retention: H1/H2/H3 north bosses (Z 6.00) + continuous south
+4. Main retention: H1 pilot and H2/H3 locator seats (Z 6.00) + continuous south
    perimeter seating ledge + SW1/trackpad underside support posts
    (no new south holes, per D-071).
 5. SW1 reservation moved to asm (-5.0, 70.0); shell-central and
@@ -63,7 +63,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 INP = json.load(open(os.path.join(HERE, "inputs.json")))
 OUT = HERE
-ASM = os.path.join(REPO, ".bakeoff3-runtime", "asm3d")
+ASM = os.path.join(REPO, ".followup3-runtime", "asm3d")
 os.makedirs(ASM, exist_ok=True)
 
 # ---------------------------------------------------------------- Z
@@ -520,22 +520,18 @@ def add_seats(t, name):
                              cyl(cx, cy, 1.0, 0.50, BB + 0.1))
             t = fuse(t, boss_s)
 
-    # Main H1/H2/H3 bosses (Item 4: all 3 in centre-infill at MB = 6.00).
-    # H2/H3 at (+/-13.5, 8.5) sit only 0.33 mm inboard of Wing L/R edges:
-    # relieve the boss by Wing + 0.25 in Z [BB, MB+0.1] so the boss steps
-    # cleanly at BB = 4.70 under the Wings (0.000 mm3 Wing interference)
-    # while supporting Main at MB = 6.00 on the inboard D-face.
-    _wing_clr = prism_poly(unary_union([WING_R, WING_L]).buffer(0.25), BB, MB + 0.1)
-    for ref, info in INP["main_fp"].items():
-        if not ref.startswith("H"):
-            continue
-        cx, cy = info["asm"]
-        if x0 <= cx <= x1:
-            mb = cut(cyl(cx, cy, 3.5, FLOOR, MB),
-                     cyl(cx, cy, 1.0, 1.00, MB + 0.1))
-            if ref in ("H2", "H3") and _wing_clr is not None:
-                mb = cut(mb, _wing_clr)
-            t = fuse(t, mb)
+    # Crescent bearing lands stop at Main underside. Only the pin
+    # overhangs the Wing edge, starting 0.10 above the Wing top.
+    if name == "infill":
+        for ref, wing in (("H1", None), ("H2", WING_L), ("H3", WING_R)):
+            cx, cy = INP["main_fp"][ref]["asm"]
+            seat = cyl(cx, cy, 3.5, FLOOR, MB)
+            if wing is None:
+                seat = cut(seat, cyl(cx, cy, 1.0, 1.0, MB + 0.1))
+            else:
+                seat = cut(seat, prism_poly(wing.buffer(0.25), BB, MB + 0.1))
+                seat = fuse(seat, cyl(cx, cy, 0.98, MB, MT - 0.2))
+            t = fuse(t, seat)
 
     # Main south tray seating ledge + SW1/trackpad support posts (Item 4 / F-11c):
     # Main's south half is held in compression by a 2.5 mm perimeter seating
@@ -656,11 +652,11 @@ tray_l = report("tray-left+usb", tray_l)
 
 # ================================================================ CABLE CORRIDORS
 # 1. EZmate corridor (Fly north-west -> under Wing L -> bay south wall gap
-#    X=-6.5 -> rise over Main north edge -> J4 (0, 20.0)):
+#    X=-2.25 -> rise over Main north edge -> J4 (0, 20.0)):
 #    2D centreline ~139 mm (+8 mm Z rise = ~147 mm; *1.15 = ~160 <= 170 mm stock!)
 EZ_ROUTE_FLOOR = [
     (EZ_X, EZ_Y), (-96.0, -44.0), (-50.0, -24.0),
-    (-15.0, -6.0), (-6.5, -2.5), (-6.5, 4.0),
+    (-15.0, -6.0), (-2.25, -3.5), (-2.25, 2.0),
 ]
 EZ_ROUTE_FULL = EZ_ROUTE_FLOOR + [(0.0, 20.0)]
 _ez_corr = LineString(EZ_ROUTE_FLOOR[:-2]).buffer(3.2, resolution=4)
@@ -672,11 +668,11 @@ infill = cut(infill, _ez_notch)
 
 # 2. Battery harness corridor (Item 3 / D-072):
 #    Power board J1 (+83.03, -50.475) exits southward along board Y ->
-#    drops under Wing R -> bay south wall gap X=+6.5 -> rises over Main
+#    drops under Wing R -> bay south wall gap X=+2.25 -> rises over Main
 #    north edge between H1 and H3 -> Main JBATT (+23.20, +35.50).
 BATT_ROUTE_FLOOR = [
     (83.03, -47.60), (83.03, -44.0), (50.0, -22.0),
-    (16.0, -6.0), (6.5, -2.5), (6.5, 4.0),
+    (16.0, -6.0), (2.25, -3.5), (2.25, 2.0),
 ]
 BATT_ROUTE_FULL = [(83.03, -50.475)] + BATT_ROUTE_FLOOR + [(23.20, 35.50)]
 _bt_corr = LineString(BATT_ROUTE_FLOOR[:-2]).buffer(2.6, resolution=4)
@@ -769,7 +765,9 @@ def build_plate(sgn):
         p = cut(p, prism2d(rot_sq(kx, ky, 7.0, deg), PB - 0.1, PT + 0.1))
     return report(f"plate-{'right' if sgn>0 else 'left'}", p)
 
-plate_r = build_plate(+1)
+# JBATT needs a vertical approach. Open the corner into the HC6 aperture
+# instead of leaving a sub-0.30 mm strip alongside the switch cutout.
+plate_r = cut(build_plate(+1), box(18, 25.5, 32.325, 39.5, 7, 24))
 plate_l = build_plate(-1)
 
 # ================================================================ SHELL-CENTRAL
@@ -788,8 +786,7 @@ def build_shell():
     # so Main south arc to Y=72.70 and SW1 (-5.0, 70.0) are fully housed).
     plan = sbox(-46.0, -0.37, 46.0, 80.0).difference(PLATES_EXP)
     parts = [prism_poly(plan, FIELD_Z0, FIELD_Z1)]
-    # South retainer skirt along outer rim (inside ENV_IN, outside Main south
-    # edge + 0.30 -> bottom Z 7.50 prevents upward Main lift > 0.30 mm!)
+    # South skirt lies outside Main in plan. Do not credit it for uplift.
     sk_band = ENV_IN.difference(ENV_IN.buffer(-2.5)) \
                     .intersection(sbox(-46.0, 68.0, 46.0, 80.0)) \
                     .difference(PLATES_EXP)
@@ -827,8 +824,25 @@ def build_shell():
     s = as_solid(s.intersect(prism_poly(ENV_IN, -3.0, 23.0)))
     return report("shell-central", s)
 
-shell = build_shell()
+# Extend east through the plate boundary to avoid a detached field sliver.
+shell = cut(build_shell(), box(18.45, 26, 32.325, 38.675, 7, 24))
 shell = report("shell-central+trim", cut(shell, tray_l, tray_r, infill))
+
+# Option 1A. Split each column below the boards. Flush M2x12 from
+# underneath through the tray, tapping into a blind shell extension.
+def fix_shell(tray, field, x, y, radius):
+    joint = 3.35
+    tray = fuse(tray, cyl(x, y, radius, FLOOR, joint))
+    sink = bd.Solid.make_cone(2.10, 1.10, 1.0, bd.Plane(origin=(x, y, ZB)))
+    tray = cut(tray, sink, cyl(x, y, 1.10, ZB-.1, joint+.1))
+    field = fuse(field, cyl(x, y, radius, joint, FIELD_Z0))
+    field = cut(field, cyl(x, y, .85, joint-.1, 9.75))
+    return tray, field
+
+for x in (-6.5, 6.5):
+    infill, shell = fix_shell(infill, shell, x, 1.9, 2.0)
+tray_l, shell = fix_shell(tray_l, shell, -36.1, 29, 2.25)
+tray_r, shell = fix_shell(tray_r, shell, 36.1, 29, 2.25)
 
 # ================================================================ NORTH SHELF
 # Item 2 (Carbon F-07.2): shelf underside over the ENTIRE north battery row
@@ -986,11 +1000,20 @@ _prof = [(20.20, 11.25), (20.20, 12.38), (20.52, 12.70),
          (27.55, 10.90), (27.55, 10.55), (27.20, 10.30),
          (25.60, 10.30), (25.05, 10.90), (24.60, 11.35),
          (21.00, 11.35), (21.00, 11.25)]
-_wire = bd.Wire.make_polygon(
-    [bd.Vector(r, 0, z) for (r, z) in _prof] +
-    [bd.Vector(_prof[0][0], 0, _prof[0][1])])
-cover = bd.revolve(bd.Face(_wire), bd.Axis.Z, 360)
-cover = cover.moved(bd.Location((PAD_C0[0], PAD_C0[1], 0)))
+def ring_profile(points):
+    wire = bd.Wire.make_polygon([bd.Vector(r, 0, z) for r, z in points])
+    ring = bd.revolve(bd.Face(wire), bd.Axis.Z, 360)
+    return ring.moved(bd.Location((*PAD_C0, 0)))
+
+cover = ring_profile(_prof)
+# The original bevel is only 0.238 thick at r24.6. Raise the local
+# shoulder at the two exposed ends, keeping the same seating surface.
+# Start south of the 315 degree countersink (south limit Y30.82).
+reinforced = ring_profile(_prof[:4] + [(27.55, 12.70)] + _prof[7:])
+cover = fuse(cover, as_solid(reinforced.intersect(box(10, 30, 31.2, 54, 9, 14))))
+# At HC6, end the lip inside the key's nearest plan radius (24.124).
+lip = _annulus(23.5, 31, 9, 14)
+cover = cut(cover, as_solid(lip.intersect(box(10, 32, 38, 53, 9, 14))))
 SCREW_PTS = []
 for _a in BOSS_ANGLES:
     _t = math.radians(_a)
@@ -1009,6 +1032,9 @@ for (sx, sy) in SCREW_PTS:
 cover = as_solid(cover.intersect(prism_poly(ENV_IN, 9.0, 15.0)))
 cover = cut(cover, shell)
 cover = cut(cover, prism_poly(PLATES_EXP, 9.0, 11.10))
+# Break completely through the annulus to its bore. No roof or thin
+# inner web over the plug. Keep the original screw ear north of the slot.
+cover = cut(cover, box(10, 30, 32.325, 38.675, 7, 24))
 cover = report("trackpad-cover", cover)
 
 # ================================================================ SHELF SWING TRIM
