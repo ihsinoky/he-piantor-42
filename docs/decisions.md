@@ -1479,7 +1479,7 @@ The 4-cell pack count (`AA x4`) and housing adopted here (AA x4 single row in an
 - **Method adopted under the policy:** Relaxation applies only inside named, geometrically delimited regions (the D-066 convention: a copper pair is governed by the floor of the region containing its closest-approach midpoint; for a pair crossing a region boundary, its closest distance on the stricter side is also checked). Per region, floors are tried in descending stages (0.20 → 0.17 → 0.15 → 0.12 → 0.10 → finer only if needed) and the coarsest floor that closes is adopted; a region is not widened beyond what the closure needs. Hole clearance (0.25 mm) and edge clearance (0.50 mm) never relax. Targeted reweaving of existing copper inside a region is in scope; footprint, pad, schematic and placement changes are not.
 - **Regions established for the Main board (this pass):**
   - **FAN** (J3 connector fan): the rotated band around the J3 pad row — polygon (113.719, 82.158), (115.419, 90.894), (108.351, 92.268), (106.652, 83.532) in board coordinates, delimited from the pad row and its physical escape channel (the stub corridor plus the via pockets ≈4.5 mm west of the stubs), defined before routing. **Adopted floor: 0.15 mm.** At this floor the four open GND pins J3.3/J3.5/J3.7/J3.11 close (F.Cu feeders to new plane vias); the two legs that sealed the fan (MUX_OUT_C, MUX_OUT_A) were ripped and rerouted completely on In2/F at 0.20. Exact census: 20 introduced sub-0.20 pairs, all inside FAN, minimum 0.1524 mm; zero introduced pairs outside the region; zero new hole pairs; zero worsened pairs.
-  - **FIELD** (U1 module field): the MODULE_FIELD_FINE rectangle of D-057, x 69.3–80.9, y 119.05–128.9. **No floor adopted — no closure achieved.** LED_DRV_L (U1.55) and LED_DRV_R (U1.63) remain open: their F.Cu free space is sealed at every floor down to 0.05 mm (D-057's own finest class), and no legal via site exists inside their reachable area at via sizes 0.6/0.3, 0.5/0.25 or 0.45/0.2. The obstruction is inside the module's fixed land pattern (see the REPORT-308 addendum for the measured evidence and the minimum-change statement). This closes the pending LED_DRV corridor disposition left open by D-066: the corridor is not granted a board-rule exception, because no floor at or above the field's own 0.05 mm class closes it.
+  - **FIELD** (U1 module field): the MODULE_FIELD_FINE rectangle of D-057, x 69.3–80.9, y 119.05–128.9 at this revision (113.55–123.4 after D-071). **No floor adopted — no closure achieved.** LED_DRV_L (U1.55) and LED_DRV_R (U1.63) remain open: their F.Cu free space is sealed at every floor down to 0.05 mm (D-057's own finest class), and no legal via site exists inside their reachable area at via sizes 0.6/0.3, 0.5/0.25 or 0.45/0.2. The obstruction is inside the module's fixed land pattern (see the REPORT-308 addendum for the measured evidence and the minimum-change statement). This closes the pending LED_DRV corridor disposition left open by D-066: the corridor is not granted a board-rule exception, because no floor at or above the field's own 0.05 mm class closes it.
   - **SROW** (U1.14/16 area): x 73.3–76.6, y 123.7–126.2, nested inside FIELD (smallest region governs). **No floor adopted — no closure achieved.** The GND island at U1.14/U1.16 remains open: every rejoin topology is blocked by a continuous barrier on its layer (measured in the addendum); the single configuration that closes the island (VBAT_SENSE staircase rip + straight B.Cu link, exact census clean) breaks MUX_A2, whose own rejoin is likewise blocked. Recorded as a stop-and-report under the policy.
   - **MUX_EN1 (J3.8)** remains open inside FAN: its stub is ringed by continuous foreign F.Cu copper with no legal via site inside the ring at any floor ≥ 0.05, and its haul is blocked on In2 and B.Cu. The measured minimum placement change is recorded in the addendum (J3 east shift of one pad pitch, 0.5 mm).
 - **Escalation rule (standing, from the policy):** in any future completion pass under this policy, a net that cannot be closed by staged relaxation plus in-region reweaving is left open, no placement is changed by the worker, and the pass reports the measured minimum placement change that would close it. Acting on such a report is a PO decision.
@@ -1567,3 +1567,26 @@ The 4-cell pack count (`AA x4`) and housing adopted here (AA x4 single row in an
 - **J1 note (power board, PO 2026-12-13):** tab copper-to-edge
   0.22 mm accepted; specify precision routing (±0.1) at order;
   JLCPCB CLOSE explicitly noted in FABRICATION.md.
+
+## D-075 · Main respin and matching case, 2026-12-14
+
+**Status** — PO authorized the respin. This entry identifies the integration
+candidate for review. Fabrication, purchasing and final PO adoption remain open.
+
+D-074 used Main SHA-256
+`7d7a8c20ca749d2a7b3dca4bd631015358a360f8e62b38e481f72ab6f1205779`
+after 8cb7e3a43 and 2041d3dd6 relocated vias on the D-072 circuit.
+The PMO permits changes to escapes while retaining mating pads and outline.
+The new [Main PCB](../hardware/kicad/qualification/issue-292-wmain/wmain.kicad_pcb)
+at 508b55d8a has SHA-256
+`b9e54f1cdc87796189c30b723e81fd45712493d2a19c6f7fbebc00ef4944ea78`.
+Use its matching case inputs, centre infill, central shell and south
+plunger. Retain D-065 Wing angles, D-069 mating lands, D-071 outline,
+D-072 circuit and D-073 power row. The earlier SW1 cover access and
+mushroom plunger instructions are retired. The trackpad cover stays intact.
+
+SW1 at PCB (95,139.65) faces south. JPAD at (115.30,94.25) accepts
+the F-10 J1 footprint. The 315° cover boss starts at Z 9.45.
+D-057 now applies at X 69.3–80.9, Y 113.55–123.4, following U1.
+See [the verification record](../hardware/kicad/qualification/issue-292-wmain/REPORT-respin.md)
+for residuals and sample checks.

@@ -1,3 +1,5 @@
+> Historical design inputs. D-075 and [the respin record](REPORT-respin.md) supersede the proposed coordinates and placement hold.
+
 # Main respin inputs · 2026-12-13
 
 Design only. Baseline is wmain.kicad_pcb at dcef3fa66 and the
