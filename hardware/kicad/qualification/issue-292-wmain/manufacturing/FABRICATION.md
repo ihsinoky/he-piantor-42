@@ -1,6 +1,6 @@
 # Main engineering sample · D-075 candidate · hold for review
 
-Use the four-layer 1.2 mm board at revision 508b55d8a. The archive contains
+Use the four-layer 1.2 mm board identified in SHA256SUMS. The archive contains
 the KiCad 9.0.9 layer set, job and drills. Use copper, profile, mask, silk,
 paste and drills for fabrication. Drawing and courtyard files are references.
 Do not treat the job file as approval to manufacture.
@@ -23,3 +23,12 @@ Do not treat the job file as approval to manufacture.
   orientation on samples. No stock codes assumed for those two items.
 
 Run sha256sum -c SHA256SUMS in this directory with the source tree present.
+
+## SW1 land check
+
+[Panasonic, page 3, EVQP7J01P straight terminals without boss](https://mediap.industry.panasonic.eu/assets/imported/industrial.panasonic.com/ac/cdn/e/control/switch/light-touch/catalog/sw_lt_eng_3529s_side.pdf#page=3)
+shows a 5.0 × 2.5 mm outer span and 2.2 × 0.4 mm inner gaps, each
+±0.1 mm. The library and placed part both use four 1.40 × 1.05 mm
+lands centred at (±1.80, ±0.725) mm. These reproduce all four nominal
+dimensions. With the actuator facing +Y, the rear pair is pin 1 (BTN)
+and the front pair is pin 2 (GND), consistent with the circuit drawing.
