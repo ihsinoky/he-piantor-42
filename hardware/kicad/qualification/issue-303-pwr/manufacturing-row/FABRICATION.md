@@ -7,7 +7,8 @@ acceptance before fabrication. Verify J1 orientation in assembly preview.
 CPL uses KiCad absolute coordinates with Y increasing north. Only F1 and
 J1 are machine placed. Hand-wire the pack ends and remote switch.
 
-KiCad 9.0.9 DRC found zero violations and zero opens. No matching row
-schematic is present for ERC or parity. The D-073 bench gate in
+KiCad 9.0.9 DRC found zero violations and zero opens. The row
+schematic passes ERC and native parity with zero findings. BT1 is the
+negative wire pad and BT3 is positive. The D-073 bench gate in
 ../REPORT-power-board-contact-fix.md remains open. No order authorization.
 Run sha256sum -c SHA256SUMS from this directory with the source board present.
