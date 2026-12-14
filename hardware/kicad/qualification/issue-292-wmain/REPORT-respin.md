@@ -72,6 +72,8 @@ presses. The plunger relies on switch return and has no separate spring.
 
 ## Packages and remaining work
 
+Run `python3 checks/verify_packages.py` from the Main directory with KiCad 9.0.9 on PATH. A negative control expecting 45 Main placements failed as intended.
+
 Fresh exports matched 28 Main and 11 power-row plot, drill and job files
 after removing timestamp headers. Placement coordinates and angles matched
 46 and 2 rows respectively. Both SHA256SUMS manifests passed. Main ZIP

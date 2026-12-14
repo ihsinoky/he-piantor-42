@@ -2,7 +2,7 @@
 
 Use pwr-row.kicad_pcb only. Two layers, 0.8 mm, 176 × 15.4 mm.
 Preserve all three routed slots. J1 tabs have 0.22 mm nominal copper
-to the east edge. Obtain explicit precision-routing and registration
+to the east edge. JLCPCB CLOSE applies here. Specify precision routing (±0.10 mm) and obtain written registration
 acceptance before fabrication. Verify J1 orientation in assembly preview.
 CPL uses KiCad absolute coordinates with Y increasing north. Only F1 and
 J1 are machine placed. Hand-wire the pack ends and remote switch.
