@@ -1,12 +1,12 @@
 """Case rebuild for bake-off round 3: v6 outline + north battery row
-+ power-board row interface (D-065/D-071/D-072).
++ power-board row interface (D-073/D-071/D-072).
 
 Fresh parametric build (build123d, cad-venv). Frame: asm (X centred
 on the case, +Y south), case Z (underside -2.65, keytop datum 22.00).
 
 Boards of record (inputs.json, extracted read-only via git show):
-- Main (0f3d69f45): v6 south outline, H2/H3 at asm (+/-13.5, 8.5),
-  SW1 at asm (-5.0, 70.0), JBATT at asm (+23.2, 35.5), DLEDs symmetric.
+- Main (508b55d8a): v6 south outline, H2/H3 at asm (+/-13.5, 8.5),
+  SW1 at asm (-5.0, 69.65), JBATT at asm (+23.2, 35.5), DLEDs symmetric.
 - Wing 17R / 17L (0f3d69f45): F-05 wiring complete, D-070 V1 pose.
 - Power board (e834bde68): 176.0 x 15.4 x 0.8 mm north-row floor board
   at asm X [-88, +88], Y [-62.2, -46.8], top Z 0.15; cells at asm
@@ -34,9 +34,9 @@ Key design updates vs case-redesign-overlap (baa56b42f):
 4. Main retention: H1 pilot and H2/H3 locator seats (Z 6.00) + continuous south
    perimeter seating ledge + SW1/trackpad underside support posts
    (no new south holes, per D-071).
-5. SW1 reservation moved to asm (-5.0, 70.0); shell-central and
+5. SW1 reservation moved to asm (-5.0, 69.65); shell-central and
    trackpad-cover extended into the v6 R 29.9 south arc; cover bosses
-   at (45, 145, 225, 315) deg (315 clears JBATT + JPAD + plate-right).
+   at (45, 145, 225, 315) deg (315 shortened for JPAD).
 6. Wing tip bosses restored: 17R H2 (+9.83, -28.33) and 17L H4
    (-9.83, -28.36) now clear of the relocated power board (4/4 bosses
    per Wing, upper land r=2.50 inside O5.0 keepout).
@@ -778,14 +778,14 @@ def _annulus(r0, r1, z0, z1):
                cyl(PAD_C0[0], PAD_C0[1], r0, z0, z1))
 
 # Cover screw bosses updated for D-072 JBATT (23.2, 35.5) and v6 south arc:
-# 315 deg (+18.88, +29.12) replaces 320 deg (which hit JBATT); 315 clears
-# JBATT (+0.50), JPAD (+1.03), and plate-right (+2.91). 45/145/225/315 is
-# mirror-symmetric and clears SW1 (-5.0, 70.0) by >= 9.15 mm.
+# 315 deg (+18.88, +29.12) replaces 320 deg (which hit JBATT); 315 starts at
+# Z 9.45 over the revised JPAD courtyard. 45/145/225/315 is
+# mirror-symmetric and clears SW1 (-5.0, 69.65) by >= 9.15 mm.
 BOSS_ANGLES = (45, 145, 225, 315)
 
 def build_shell():
     # Extended into the v6 R 29.9 south arc (retiring old Y=69.70 flat chop
-    # so Main south arc to Y=72.70 and SW1 (-5.0, 70.0) are fully housed).
+    # so Main south arc to Y=72.70 and SW1 (-5.0, 69.65) are fully housed).
     plan = sbox(-46.0, WALL_OUT_Y + DROP_GAP, 46.0, 80.0).difference(PLATES_EXP)
     # Carry each web footprint through the field, open to the north.
     web_end = AX_Y + WRAP_R + DROP_GAP
@@ -821,7 +821,7 @@ def build_shell():
         _t = math.radians(_a)
         sx, sy = PAD_C0[0] + 26.7 * math.cos(_t), \
             PAD_C0[1] + 26.7 * math.sin(_t)
-        s = fuse(s, cyl(sx, sy, 3.0, 8.60, 9.60))
+        s = fuse(s, cyl(sx, sy, 3.0, 9.45 if _a == 315 else 8.60, 9.60))
     for _a in BOSS_ANGLES:
         _t = math.radians(_a)
         sx, sy = PAD_C0[0] + 26.7 * math.cos(_t), \
@@ -1072,8 +1072,19 @@ for lo, hi in ((-21.30, -10.90), (10.90, 21.30)):
     shelf = cut(shelf, xcyl(lo, hi, 1.05, AX_Y, AX_Z))
 shelf = report("north-shelf+swingtrim", shelf)
 
+# South button. The rear shoulders of the skirt limit inward travel.
+# Flange spans 75.45..75.95 at rest. Assemble from inside before shell drop.
+shell = cut(shell, box(-6.9, -3.1, 71, 76, 6.8, 9.2),
+            box(-7.7, -2.3, 74.95, 76, 6.8, 9.2))
+infill = cut(infill, box(-6.9, -3.1, 74, 79, 7.0, 9.2),
+             box(-7.7, -2.3, 74, 75.95, 7.0, 9.2))
+face = box(-6.6, -3.4, 75.8, 78, 7.3, 8.9).intersect(
+    cyl(0, 48, R_MAIN - 0.12, 7, 9))
+plunger = fuse(box(-6.5, -3.5, 72.0, 75.55, 7.35, 8.65),
+               box(-7.4, -2.6, 75.45, 75.95, 7.3, 8.9), as_solid(face))
 # ================================================================ EXPORTS
 parts = {
+    "sw1-plunger": plunger,
     "tray-left": tray_l, "tray-right": tray_r, "centre-infill": infill,
     "shell-central": shell, "north-shelf": shelf,
     "plate-left": plate_l, "plate-right": plate_r,

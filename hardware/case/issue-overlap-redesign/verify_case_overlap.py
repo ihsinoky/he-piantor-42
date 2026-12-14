@@ -1,7 +1,7 @@
 """Verification suite for the bake-off round 3 v6 case rebuild.
 
 Loads the exported BREPs (.followup3-runtime/asm3d/) and verifies every
-invariant of the 42-check lineage PLUS the new D-065/D-071/D-072/Carbon
+invariant of the 42-check lineage PLUS the new D-073/D-071/D-072/Carbon
 v6 checks:
 - Envelope max Z == 22.00, built span == envelope span
 - North flush full width (trays + shelf, corner-aware for v6 R3 corners)
@@ -24,7 +24,7 @@ v6 checks:
 - Fly DB (north-west relocated pocket): board/shell/housing x tray-left == 0,
   zero footprint growth, opening wall margins, EZmate corridor == 0 and
   bundled 170 mm cable fit
-- SW1 reservation at asm (-5.0, 70.0) core + disc, LED discs (-8/0/+8, 13.0)
+- SW1 travel and stop, LED discs (-8/0/+8, 13.0)
 - Trackpad module x shell / cover == 0
 - Wing tip bosses (17R H2 / 17L H4) present; F-11(a) 1-solid infill & 6x M2
   seam tabs; F-11(b) through-bored outer hinge holes.
@@ -162,7 +162,7 @@ def env_col_min_y(x0, x1):
 
 NAMES = ["tray-left", "tray-right", "centre-infill", "shell-central",
          "north-shelf", "plate-left", "plate-right", "latch-slider",
-         "trackpad-cover"]
+         "trackpad-cover", "sw1-plunger"]
 P = {n: load(n) for n in NAMES}
 
 # ---------------------------------------------------------- 1. ENVELOPE
@@ -332,18 +332,18 @@ check("Wing underside bodies x seats == 0", worst < 0.01,
       f"max {worst:.4f} mm3")
 
 # ---------------------------------------------------------- 5. MAIN TOP ENVELOPES x SHELL
-# Updated coordinates from 0f3d69f45 Main (U1 slid to (-24.25, 49.35), SW1 (-5.0, 70.0), JBATT (23.2, 35.5))
+# Updated coordinates from 508b55d8a Main (U1 slid to (-24.25, 49.35), SW1 (-5.0, 69.65), JBATT (23.2, 35.5))
 u1_xy = INP["main_fp"]["U1"]["asm"]
 u1 = box(u1_xy[0] - 4.0, u1_xy[0] + 4.0, u1_xy[1] - 4.0, u1_xy[1] + 4.0, MT, MT + 1.0)
 l1 = box(-4.5 - 2.2, -4.5 + 2.2, 24.5 - 2.2, 24.5 + 2.2, MT, MT + 2.0)
 j4plug = box(-3.3, 3.3, 17.5, 22.5, MT, 9.80)
-jpad = box(11.35 - 3.5, 11.35 + 3.5, 26.8 - 2.75, 26.8 + 2.75, MT, MT + 2.0)
+jpad = box(10.75, 19.85, 21.25, 29.15, MT, MT + 2.0)
 blanket = prism_poly(MAIN, MT, MT + 1.11)
 for cutout in (
     box(u1_xy[0] - 5.0, u1_xy[0] + 5.0, u1_xy[1] - 5.0, u1_xy[1] + 5.0, MT - 0.1, MT + 2.2),
     box(-7.5, -1.5, 21.5, 27.5, MT - 0.1, MT + 2.2),
     box(-5.0, 5.0, 15.0, 25.0, MT - 0.1, MT + 2.8),
-    box(6.85, 15.85, 22.8, 30.8, MT - 0.1, MT + 2.2),
+    box(10.75, 19.85, 21.25, 29.15, MT - 0.1, MT + 2.2),
     cyl(-5.0, 70.0, 6.5, MT - 0.1, MT + 2.4),
 ):
     blanket = blanket.cut(cutout)
@@ -619,19 +619,27 @@ for lift in (2.0, 4.0, 6.0, 8.0, 12.0, 16.0):
             inter(cl, wing_l_pr), inter(cl, main_pr))
     check(f"pure vertical cell lift +{lift:.0f} mm clear", v < 0.01, f"{v:.4f} mm3")
 
-# ---------------------------------------------------------- 13. RESERVATIONS (SW1 @ (-5,70), LEDs, TRACKPAD)
-sw1_c = INP["main_fp"]["SW1"]["asm"]
-sw1 = cyl(sw1_c[0], sw1_c[1], 6.0, FIELD_Z0, PT)
-v_sw = inter(sw1, P["shell-central"])
-full_sw = math.pi * 36 * (PT - FIELD_Z0)
-core = cyl(sw1_c[0], sw1_c[1], 3.0, FIELD_Z0, 10.30)
-vc = inter(core, P["shell-central"])
-check("SW1 (-5,70) core (r3, underside zone): plain",
-      vc > 0.99 * math.pi * 9 * (10.30 - FIELD_Z0),
-      f"{vc:.1f} / {math.pi * 9 * (10.30 - FIELD_Z0):.1f} mm3 (100%)")
-check("SW1 (-5,70) disc r6: plain (>= 80% incl. rabbet)",
-      v_sw > 0.80 * full_sw,
-      f"{v_sw:.1f} / {full_sw:.1f} mm3 ({100.0 * v_sw / full_sw:.1f}%)")
+# South entry and FH12 envelope. The actuator retracts once the nose
+# crosses Y 71.75, so test the fixed switch housing separately.
+button = P["sw1-plunger"]
+adapter = box(-7.5, 7.5, -22.75, -6.25, -0.4, 2.65)
+for name, part in P.items():
+    v = inter(adapter, part)
+    check(f"F-10 adapter vs {name}", v < 1e-6, f"{v:.6f} mm3")
+for travel in (0, 0.25, 0.5):
+    moving = button.moved(bd.Location((0, -travel, 0)))
+    for name in ("centre-infill", "shell-central", "trackpad-cover"):
+        v = inter(moving, P[name])
+        check(f"SW1 stroke {travel} vs {name}", v < 1e-6, f"{v:.6f} mm3")
+    sw_housing = box(-7.5, -2.5, 68.2, 71.1, MT, 8.55)
+    check(f"SW1 stroke {travel} vs housing", inter(moving, sw_housing) < 1e-6)
+check("SW1 inward stop engages past 0.50",
+      inter(button.moved(bd.Location((0,-0.55,0))), P["shell-central"]) > 1e-5)
+for env, label in [(sw_housing, "SW1 housing"), (jpad, "FH12"),
+                   (box(13.3,17.3,28,35,7.6,8.1), "FFC exit")]:
+    for name in ("shell-central","centre-infill","plate-right","tray-right"):
+        v = inter(env, P[name])
+        check(f"{label} vs {name}", v < 1e-6, f"{v:.6f} mm3")
 
 for lnm, (lx, ly) in INP["led_centres"].items():
     d = cyl(lx, ly, 3.0, FIELD_Z0, PT)
@@ -666,7 +674,8 @@ fixed = {n: P[n] for n in ("tray-left", "tray-right", "centre-infill",
                             "plate-left", "plate-right")}
 fixed.update(boards, cells=cells, Fly=fly_board, USB=fly_shell, housing=housing,
              battery_route=bt_tube, ez_route=ez_tube, wire=wire_loop,
-             J4=j4plug, JBATT=jbatt_plg, U1=u1, L1=l1, JPAD=jpad, blanket=blanket)
+             J4=j4plug, JBATT=jbatt_plg, U1=u1, L1=l1, JPAD=jpad, blanket=blanket,
+             SW1=sw_housing, plunger=button, adapter=adapter)
 shell = P["shell-central"]
 # Every vertical ray starts on a horizontal bottom face. Extruding each
 # past the tallest obstacle covers the full drop without a pose increment.

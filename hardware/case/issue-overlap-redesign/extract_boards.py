@@ -2,7 +2,7 @@
 — extract fixed board geometry of record into asm-frame inputs (inputs.json).
 
 Sources (READ-ONLY via `git show`; ZERO board files modified in the worktree):
-- Main (0f3d69f45):  hardware/kicad/qualification/issue-292-wmain/wmain.kicad_pcb
+- Main (508b55d8a):  hardware/kicad/qualification/issue-292-wmain/wmain.kicad_pcb
   (v6 outline + D-072 circuit correction + JINT via relocation)
 - WingR (0f3d69f45): hardware/kicad/qualification/issue-299-wwing/17R/wwing-17r.kicad_pcb
   (Carbon F-05 wiring complete)
@@ -10,7 +10,7 @@ Sources (READ-ONLY via `git show`; ZERO board files modified in the worktree):
   (Carbon F-05 wiring complete)
 - Interface (0f3d69f45): .issue308-runtime/redesign/iface/design.json
 - Power board (e834bde68): hardware/kicad/qualification/issue-303-pwr/pwr-row.kicad_pcb
-  (176.0 x 15.4 x 0.8 mm north-row board, D-065 Candidate 1 contact fix)
+  (176.0 x 15.4 x 0.8 mm north-row board, D-073 Candidate 1 contact fix)
 
 Parser fixes vs prior case lineage:
 - Removed naive `;`-stripping outside quote context (which corrupted footprints
@@ -273,7 +273,7 @@ def poly_area(pts):
 
 
 def main():
-    main_bytes = git_show_bytes(MAIN_WING_REF, MAIN_PATH)
+    main_bytes = git_show_bytes("508b55d8a", MAIN_PATH)
     wr_bytes = git_show_bytes(MAIN_WING_REF, WR_PATH)
     wl_bytes = git_show_bytes(MAIN_WING_REF, WL_PATH)
     design_bytes = git_show_bytes(MAIN_WING_REF, DESIGN_PATH)
@@ -282,7 +282,7 @@ def main():
     design = json.loads(design_bytes.decode("utf-8"))
     data = {
         "sources": {
-            "main_pcb": f"{MAIN_WING_REF}:{MAIN_PATH}",
+            "main_pcb": f"508b55d8a:{MAIN_PATH}",
             "wing_r_pcb": f"{MAIN_WING_REF}:{WR_PATH}",
             "wing_l_pcb": f"{MAIN_WING_REF}:{WL_PATH}",
             "design_json": f"{MAIN_WING_REF}:{DESIGN_PATH}",
