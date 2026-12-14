@@ -2,14 +2,14 @@
 — extract fixed board geometry of record into asm-frame inputs (inputs.json).
 
 Sources (READ-ONLY via `git show`; ZERO board files modified in the worktree):
-- Main (508b55d8a):  hardware/kicad/qualification/issue-292-wmain/wmain.kicad_pcb
+- Main (17800248c):  hardware/kicad/qualification/issue-292-wmain/wmain.kicad_pcb
   (v6 outline + D-072 circuit correction + JINT via relocation)
-- WingR (0f3d69f45): hardware/kicad/qualification/issue-299-wwing/17R/wwing-17r.kicad_pcb
+- WingR (17800248c): hardware/kicad/qualification/issue-299-wwing/17R/wwing-17r.kicad_pcb
   (Carbon F-05 wiring complete)
-- WingL (0f3d69f45): hardware/kicad/qualification/issue-299-wwing/17L/wwing-17l.kicad_pcb
+- WingL (17800248c): hardware/kicad/qualification/issue-299-wwing/17L/wwing-17l.kicad_pcb
   (Carbon F-05 wiring complete)
 - Interface (0f3d69f45): .issue308-runtime/redesign/iface/design.json
-- Power board (e834bde68): hardware/kicad/qualification/issue-303-pwr/pwr-row.kicad_pcb
+- Power board (17800248c): hardware/kicad/qualification/issue-303-pwr/pwr-row.kicad_pcb
   (176.0 x 15.4 x 0.8 mm north-row board, D-073 Candidate 1 contact fix)
 
 Parser fixes vs prior case lineage:
@@ -28,8 +28,9 @@ Run with cad-venv python (or system python3 with shapely).
 """
 import hashlib, json, math, os, re, subprocess
 
-MAIN_WING_REF = "0f3d69f45"
-PWR_REF = "e834bde68"
+BOARD_REF = "17800248c"
+INTERFACE_REF = "0f3d69f45"
+
 
 MAIN_PATH = "hardware/kicad/qualification/issue-292-wmain/wmain.kicad_pcb"
 WR_PATH = "hardware/kicad/qualification/issue-299-wwing/17R/wwing-17r.kicad_pcb"
@@ -273,20 +274,20 @@ def poly_area(pts):
 
 
 def main():
-    main_bytes = git_show_bytes("508b55d8a", MAIN_PATH)
-    wr_bytes = git_show_bytes(MAIN_WING_REF, WR_PATH)
-    wl_bytes = git_show_bytes(MAIN_WING_REF, WL_PATH)
-    design_bytes = git_show_bytes(MAIN_WING_REF, DESIGN_PATH)
-    pwr_bytes = git_show_bytes(PWR_REF, PWR_PATH)
+    main_bytes = git_show_bytes(BOARD_REF, MAIN_PATH)
+    wr_bytes = git_show_bytes(BOARD_REF, WR_PATH)
+    wl_bytes = git_show_bytes(BOARD_REF, WL_PATH)
+    design_bytes = git_show_bytes(INTERFACE_REF, DESIGN_PATH)
+    pwr_bytes = git_show_bytes(BOARD_REF, PWR_PATH)
 
     design = json.loads(design_bytes.decode("utf-8"))
     data = {
         "sources": {
-            "main_pcb": f"508b55d8a:{MAIN_PATH}",
-            "wing_r_pcb": f"{MAIN_WING_REF}:{WR_PATH}",
-            "wing_l_pcb": f"{MAIN_WING_REF}:{WL_PATH}",
-            "design_json": f"{MAIN_WING_REF}:{DESIGN_PATH}",
-            "pwr_pcb": f"{PWR_REF}:{PWR_PATH}",
+            "main_pcb": f"{BOARD_REF}:{MAIN_PATH}",
+            "wing_r_pcb": f"{BOARD_REF}:{WR_PATH}",
+            "wing_l_pcb": f"{BOARD_REF}:{WL_PATH}",
+            "design_json": f"{INTERFACE_REF}:{DESIGN_PATH}",
+            "pwr_pcb": f"{BOARD_REF}:{PWR_PATH}",
         },
         "sha256": {
             "main_pcb": hashlib.sha256(main_bytes).hexdigest(),
@@ -398,7 +399,7 @@ def main():
         data[f"keys_{side}"] = [[round(x, 3), round(y, 3)] for x, y in keys]
         chk[f"keys_{side}_count"] = len(keys)
 
-    # ---------------- Power board (north-row board, e834bde68)
+    # ---------------- Power board (north-row board, 17800248c)
     root_p = parse(tokenize(pwr_bytes.decode("utf-8")))
     p_loops, _ = loops_from_pcb(root_p)
     fps_p = footprints(root_p)
@@ -461,8 +462,8 @@ def main():
                                      "JPAD", "JSWD", "U1", "L1", "DLED_L",
                                      "DLED", "DLED_R") if k in mp})
     print("pwr fp of interest:",
-          {k: pp[k]["asm"] for k in ("J1", "J2", "F1", "BT1_NEG_PAD",
-                                     "BT3_POS_PAD", "TP1", "TP2") if k in pp})
+          {k: pp[k]["asm"] for k in ("J1", "J2", "F1", "BT1",
+                                     "BT3", "TP1", "TP2") if k in pp})
 
 
 if __name__ == "__main__":

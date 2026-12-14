@@ -1590,3 +1590,12 @@ the F-10 J1 footprint. The 315° cover boss starts at Z 9.45.
 D-057 now applies at X 69.3–80.9, Y 113.55–123.4, following U1.
 See [the verification record](../hardware/kicad/qualification/issue-292-wmain/REPORT-respin.md)
 for residuals and sample checks.
+
+### Round 2 board inputs
+
+Use revision `17800248c` for Main, Wing 17L, Wing 17R and the power row.
+[Case inputs](../hardware/case/issue-overlap-redesign/inputs.json) give
+the four PCB hashes. The interface JSON remains at `0f3d69f45`.
+Removing open branches preserved the mating lands and board profiles.
+The D-073 end pads formerly called BT1_NEG_PAD and BT3_POS_PAD now use
+BT1 and BT3 respectively. The contact bench gate remains open.

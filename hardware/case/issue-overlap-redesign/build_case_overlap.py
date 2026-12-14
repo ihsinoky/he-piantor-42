@@ -5,10 +5,10 @@ Fresh parametric build (build123d, cad-venv). Frame: asm (X centred
 on the case, +Y south), case Z (underside -2.65, keytop datum 22.00).
 
 Boards of record (inputs.json, extracted read-only via git show):
-- Main (508b55d8a): v6 south outline, H2/H3 at asm (+/-13.5, 8.5),
+- Main (17800248c): v6 south outline, H2/H3 at asm (+/-13.5, 8.5),
   SW1 at asm (-5.0, 69.65), JBATT at asm (+23.2, 35.5), DLEDs symmetric.
-- Wing 17R / 17L (0f3d69f45): F-05 wiring complete, D-070 V1 pose.
-- Power board (e834bde68): 176.0 x 15.4 x 0.8 mm north-row floor board
+- Wing 17R / 17L (17800248c): F-05 wiring complete, D-070 V1 pose.
+- Power board (17800248c): 176.0 x 15.4 x 0.8 mm north-row floor board
   at asm X [-88, +88], Y [-62.2, -46.8], top Z 0.15; cells at asm
   X = -54.5 / 0 / +54.5, Y = -54.5, Z = 0.15..14.65.
 

@@ -81,9 +81,9 @@ draw_poly(ax, ENV_IN, color="0.35", lw=0.8, ls="--", zorder=8, label="Inner wall
 for sx in (-PAR["split_x"], PAR["split_x"]):
     ax.plot([sx, sx], [-64.37, 74.5], color="0.65", lw=0.9, ls="-.", zorder=2)
 
-# Power board (north row, e834bde68) + 3 AA cells + Fins 1-4 + Shrouds 2-3
+# Power board (north row, 17800248c) + 3 AA cells + Fins 1-4 + Shrouds 2-3
 draw_poly(ax, PWR, fill_kw=dict(fc="#d4f4dd", alpha=0.85, zorder=3),
-          color="#1b7a3d", lw=1.5, zorder=5, label="Power board (e834bde68, 176x15.4 mm)")
+          color="#1b7a3d", lw=1.5, zorder=5, label="Power board (17800248c, 176x15.4 mm)")
 for cx in (-54.5, 0.0, 54.5):
     ax.add_patch(Rectangle((cx - 25.25, -61.75), 50.5, 14.5,
                            fc="#ffb74d", alpha=0.50, ec="#e65100", lw=1.4, zorder=6))
@@ -99,15 +99,15 @@ for x0, x1 in [(-28.75, -27.95), (25.75, 26.55)]:
     ax.add_patch(Rectangle((x0, -62.2), x1 - x0, 15.4,
                            fc="#7b1fa2", alpha=0.75, ec="#4a148c", lw=0.7, zorder=7))
 
-# Wing R / L (0f3d69f45)
+# Wing R / L (17800248c)
 draw_poly(ax, WING_R, fill_kw=dict(fc="#fde2e2", alpha=0.45, zorder=3),
-          color="#c62828", lw=1.3, zorder=5, label="Wing 17R / 17L (0f3d69f45)")
+          color="#c62828", lw=1.3, zorder=5, label="Wing 17R / 17L (17800248c)")
 draw_poly(ax, WING_L, fill_kw=dict(fc="#fde2e2", alpha=0.45, zorder=3),
           color="#c62828", lw=1.3, zorder=5)
 
-# Main (0f3d69f45)
+# Main (17800248c)
 draw_poly(ax, MAIN, fill_kw=dict(fc="#dceeff", alpha=0.65, zorder=4),
-          color="#1565c0", lw=1.6, zorder=6, label="Main v6 (0f3d69f45, D-072)")
+          color="#1565c0", lw=1.6, zorder=6, label="Main v6 (17800248c, D-072)")
 
 # Switch plates + 16.5 mm keycap outlines (faint)
 for sgn, kk, deg in ((+1, "keys_r", -11.0), (-1, "keys_l", 11.0)):
