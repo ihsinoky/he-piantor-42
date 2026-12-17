@@ -62,10 +62,11 @@ def solve(net,refs,loads):
     free=np.isin(labels,labels[fixed])
     assert free[sinks].all(),net
     free[fixed]=False
+    print("matrix",free.sum())
     mat=sp.csgraph.laplacian(adj).tocsr()[free][:,free]
     v=np.zeros(n)
     v[sinks]=127/len(sinks)
-    v[free]=spsolve(mat,v[free],permc_spec='MMD_AT_PLUS_A')
+    v[free]=spsolve(mat,v[free],permc_spec='COLAMD')
     print(net,len(links),'links',loads[np.argmax(v[sinks])],max(v[sinks]),'mV')
     return v[sinks]
 for line in open('.integ-runtime/current.sha'):

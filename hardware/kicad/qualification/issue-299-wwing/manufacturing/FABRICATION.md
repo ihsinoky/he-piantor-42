@@ -49,3 +49,25 @@ in the assembler preview. Use nonmagnetic fixtures near sensors.
   copper (21 per board), via tenting and pad overlap with the fabricator.
   Confirm the six unconnected MUX pins (3 and 9 on each) with engineering.
   No clearance or drill exceptions have been granted by this package.
+
+### Hall supply voltage drop before order
+
+- [ ] **Open — engineering sign-off required.** Verify the rail against
+  the exact board hashes. Legacy HALL_5V requires ≥4.50 V at every sensor
+  relative to its local GND. From a guaranteed 4.75 V boundary this allows
+  **≤250 mV total** including upstream copper, switch, contacts, feed and
+  return (see [#157](../../../../../docs/issue-157-main-dual-wing-stage1.md)).
+  HALL_5V is absent on these wireless Wings. Never apply 5 V to JINT.14.
+- [ ] For HALL_3V3, screen each Wing at 127 mA from JINT.14 through the
+  worst sensor and back to JINT GND. Proposed copper budget **≤33 mV**
+  (1% of nominal 3.3 V, a review allocation only). For release also require
+  worst-case loop drop ≤ guaranteed minimum JINT voltage minus the highest
+  required minimum supply of the fitted loads, including design margin.
+  Document source tolerance, simultaneous load, joint losses, hot copper
+  and minimum manufactured dimensions. Hold if either limit is exceeded
+  or inputs remain unknown. Review the supply and return paths, refer any
+  layout change to engineering and repeat on the revised hashes.
+  Evidence from 2026-12-17 at a06644a3d (hashes above) gives worst paired
+  drops of 4.55 mV on 17L and 5.02 mV on 17R. Both meet the proposed
+  nominal screen only. See the [trial report](../../../../../.integ-runtime/REPORT-current-check.md)
+  for the independent 20 °C DC estimate, ideal joints and mesh limits.
