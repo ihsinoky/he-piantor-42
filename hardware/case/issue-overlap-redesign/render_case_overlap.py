@@ -126,7 +126,12 @@ for key in ("jint_wing_pads_r", "jint_wing_pads_l"):
                            (max(ys) - min(ys)) + 4.0,
                            fill=False, color="#6d4c41", lw=1.6, zorder=7))
 
-# Trackpad island + rabbet + cover boss circles
+# D-078 populated envelope and cable opening (cover omitted here).
+ax.add_patch(Circle(PAD_C0, 20, fc="#c2ebdf", ec="#00695c", zorder=8))
+ax.plot([-10,-10], [24,33], color="#f09e41", lw=9, solid_capstyle="round", zorder=8)
+ax.text(0,48,"Cirque Ø40\n5.35 mm", ha="center", va="center", fontsize=8, zorder=10)
+for xy in [(-15,48),(15,48),(-5,67)]:
+    ax.add_patch(Circle(xy,3,fill=False,ls="--",ec="#305768",zorder=9))
 ax.add_patch(Circle(PAD_C0, 23.5, fill=False, color="#00838f", lw=1.4, zorder=7))
 ax.add_patch(Circle(PAD_C0, 27.55, fill=False, color="#00838f", lw=0.7, ls=":", zorder=7))
 for a in PAR["boss_angles"]:
@@ -296,6 +301,8 @@ slab_section(["tray-left", "north-shelf"], 0, pk["fly_cx"], 0.6,
 
 # Section B: X = 0.00 centre section (Y vs Z)
 def extra_centre(ax):
+    ax.add_patch(Rectangle((28,7.35),40,5.35,fc="#c2ebdf",ec="#00695c"))
+    ax.text(48,10,"Cirque  7.35–12.70",ha="center",va="center",fontsize=8)
     ax.add_patch(Rectangle((-62.2, -0.65), 15.4, 0.80, fc="#a5d6a7", ec="#1b7a3d", lw=1.2))
     ax.add_patch(Circle((-54.5, 7.40), 7.25, fc="#ffe0b2", alpha=0.6, ec="#e65100", lw=1.4))
     ax.annotate("AA cell 2 (top 14.65)\n< shelf 15.35 (+0.70)", (-60, 16.4), fontsize=8.5, color="#e65100")

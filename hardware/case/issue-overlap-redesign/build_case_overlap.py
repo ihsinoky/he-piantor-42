@@ -536,8 +536,8 @@ def add_seats(t, name):
 
     # Main south tray seating ledge + SW1/trackpad support posts (Item 4 / F-11c):
     # Main's south half is held in compression by a 2.5 mm perimeter seating
-    # ledge along the unlapped south boundary (Y >= 52.8) plus two underside
-    # support posts at (0, 48.0) and (-5.0, 64.0) (Main B.Cu has ZERO
+    # ledge along the unlapped south boundary (Y >= 52.8) plus three underside
+    # support posts under the side lands and switch (Main B.Cu has ZERO
     # components outside JINT_L/R).
     main_unlap = MAIN.difference(unary_union([WING_R, WING_L]).buffer(0.8))
     main_south_rim = main_unlap.difference(MAIN.buffer(-2.5)) \
@@ -547,7 +547,7 @@ def add_seats(t, name):
     if ms_solid is not None:
         t = fuse(t, ms_solid)
     if name == "infill":
-        for (px, py) in [(0.0, 48.0), (-5.0, 64.0)]:
+        for (px, py) in [(-15., 48.), (15., 48.), (-5., 67.)]:
             t = fuse(t, cyl(px, py, 3.0, FLOOR, MB))
     return t
 
@@ -810,6 +810,16 @@ def build_shell():
     s = fuse(*parts)
     # Seat recess O44.6, floor 11.10
     s = cut(s, cyl(PAD_C0[0], PAD_C0[1], 22.3, 11.10, 13.0))
+    # D-078. Side bond to the cylindrical wall, flush fixture at Z12.70.
+    # Round the reentrant transitions on the cutter before opening the web.
+    bore = cyl(0, 48, 20.25, 7, 14)
+    channel = fuse(box(-14.5, -5.5, 24, 37, 7, 14),
+                   cyl(-10, 24, 4.5, 7, 14))
+    tool = fuse(bore, channel)
+    corners = [e for e in tool.edges().filter_by(bd.Axis.Z)
+               if 26 < e.center().Y < 36]
+    assert len(corners) == 2
+    s = cut(s, bd.fillet(corners, 1.5))
     # Levelling annulus r22.3..24.6 -> <= 10.90; full 360 deg rabbet
     # r24.6..28.0 floor 10.30 (fits cleanly inside v6 ENV_IN R=27.9!)
     s = cut(s, _annulus(22.3, 24.6, 10.90, 13.0))

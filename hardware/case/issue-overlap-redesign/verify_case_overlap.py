@@ -364,10 +364,11 @@ approach = box(18.45, 23.30, 32.325, 38.675, MT, 24)
 wire_loop = box(18.75, 23, 32.625, 38.375, 14.5, 16).fuse(
     box(23, 24.75, 32.8, 34.3, 14.5, 16),
     box(23.25, 24.75, 32.8, 34.3, 7.25, 14.5))
+mod = cyl(*PAD_C0, 20, 7.35, 12.70)  # D-078 populated maximum
 for label, probe in (("mated", jbatt_plg), ("insertion +0.30", approach),
                      ("wire loop and east drop (mm3)", wire_loop)):
     hits = {name: inter(probe, part) for name, part in P.items()}
-    hits["module"] = inter(probe, cyl(0, 48, 20, 11.10, 12.40))
+    hits["module"] = inter(probe, mod)
     check("JBATT " + label, max(hits.values()) < 1e-5, str(hits))
 
 # D-042 leaves the cap profile unmeasured. Test a full skirt down to
@@ -647,7 +648,21 @@ for lnm, (lx, ly) in INP["led_centres"].items():
     check(f"LED disc {lnm} ({lx:+.0f},{ly:.0f}): plain material",
           v > 0.90 * math.pi * 9 * (PT - FIELD_Z0), f"{v:.1f} mm3")
 
-mod = cyl(PAD_C0[0], PAD_C0[1], 20.0, 11.10, 12.40)
+# Gauge the straight channel into the north-west edge of the bore.
+gauge = box(-13.5, -6.5, 22, 34, 9.35, 10.25)
+hits = {n: inter(gauge, part) for n, part in P.items()}
+check("FFC 7 mm gauge through shell and below cover", max(hits.values()) < 1e-7, str(hits))
+for x, y in ((-15, 48), (15, 48), (-5, 67)):
+    post = cyl(x, y, 3, FLOOR, MB)
+    land = cyl(x, y, 3, MB, MT)
+    check(f"Main support {x},{y} full height and bearing",
+          abs(inter(post, P["centre-infill"]) - vol(post)) < 1e-6 and
+          abs(inter(land, main_pr) - vol(land)) < 1e-6)
+# Sample full 1.60 thick bond lands away from JBATT and the cable.
+for angle in (0, 60, 120, 180, 270):
+    a = math.radians(angle)
+    land = cyl(21.27*math.cos(a), 48+21.27*math.sin(a), 1, 9.50, 11.10)
+    check(f"seat land 2 x 1.6 at {angle}", abs(inter(land, P["shell-central"]) - vol(land)) < 1e-6)
 check("trackpad module x shell == 0", inter(mod, P["shell-central"]) < 0.01,
       f"{inter(mod, P['shell-central']):.4f} mm3")
 check("trackpad module x cover == 0", inter(mod, P["trackpad-cover"]) < 0.01,
@@ -676,6 +691,12 @@ fixed.update(boards, cells=cells, Fly=fly_board, USB=fly_shell, housing=housing,
              battery_route=bt_tube, ez_route=ez_tube, wire=wire_loop,
              J4=j4plug, JBATT=jbatt_plg, U1=u1, L1=l1, JPAD=jpad, blanket=blanket,
              SW1=sw_housing, plunger=button, adapter=adapter)
+# The blanket budgets unspecified parts outside the trackpad keep-out.
+# Retain it for the shell. Check named hardware and bare Main for the module.
+obstacles = {k: v for k, v in fixed.items() if k != "blanket"}
+obstacles.update(P)
+path_gate("populated module vertical insertion", [(0, cyl(*PAD_C0, 20, 7.35, 25))],
+          obstacles)
 shell = P["shell-central"]
 # Every vertical ray starts on a horizontal bottom face. Extruding each
 # past the tallest obstacle covers the full drop without a pose increment.
