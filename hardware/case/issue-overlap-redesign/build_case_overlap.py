@@ -4,8 +4,8 @@
 Fresh parametric build (build123d, cad-venv). Frame: asm (X centred
 on the case, +Y south), case Z (underside -2.65, keytop datum 22.00).
 
-Boards of record (inputs.json, extracted read-only via git show):
-- Main (17800248c): v6 south outline, H2/H3 at asm (+/-13.5, 8.5),
+Boards of record (inputs.json, D-079 Main from worktree):
+- Main (D-079 worktree): v6 south outline, H2/H3 at asm (+/-13.5, 8.5),
   SW1 at asm (-5.0, 69.65), JBATT at asm (+23.2, 35.5), DLEDs symmetric.
 - Wing 17R / 17L (17800248c): F-05 wiring complete, D-070 V1 pose.
 - Power board (17800248c): 176.0 x 15.4 x 0.8 mm north-row floor board
@@ -36,7 +36,7 @@ Key design updates vs case-redesign-overlap (baa56b42f):
    (no new south holes, per D-071).
 5. SW1 reservation moved to asm (-5.0, 69.65); shell-central and
    trackpad-cover extended into the v6 R 29.9 south arc; cover bosses
-   at (45, 145, 225, 315) deg (315 shortened for JPAD).
+   at (45, 145, 225, 315) deg (315 legacy shortened boss).
 6. Wing tip bosses restored: 17R H2 (+9.83, -28.33) and 17L H4
    (-9.83, -28.36) now clear of the relocated power board (4/4 bosses
    per Wing, upper land r=2.50 inside O5.0 keepout).
@@ -51,6 +51,7 @@ Key design updates vs case-redesign-overlap (baa56b42f):
    (F-11c); shell-central fixing left as PO decision point (F-11d).
 """
 import build123d as bd
+from f10 import key, KEYS
 from shapely.geometry import Polygon, MultiPolygon, Point, \
     LineString, box as sbox
 from shapely.affinity import rotate as _srot
@@ -779,7 +780,7 @@ def _annulus(r0, r1, z0, z1):
 
 # Cover screw bosses updated for D-072 JBATT (23.2, 35.5) and v6 south arc:
 # 315 deg (+18.88, +29.12) replaces 320 deg (which hit JBATT); 315 starts at
-# Z 9.45 over the revised JPAD courtyard. 45/145/225/315 is
+# Z 9.45 at the former JPAD site. 45/145/225/315 is
 # mirror-symmetric and clears SW1 (-5.0, 69.65) by >= 9.15 mm.
 BOSS_ANGLES = (45, 145, 225, 315)
 
@@ -811,15 +812,10 @@ def build_shell():
     # Seat recess O44.6, floor 11.10
     s = cut(s, cyl(PAD_C0[0], PAD_C0[1], 22.3, 11.10, 13.0))
     # D-078. Side bond to the cylindrical wall, flush fixture at Z12.70.
-    # Round the reentrant transitions on the cutter before opening the web.
-    bore = cyl(0, 48, 20.25, 7, 14)
-    channel = fuse(box(-14.5, -5.5, 24, 37, 7, 14),
-                   cyl(-10, 24, 4.5, 7, 14))
-    tool = fuse(bore, channel)
-    corners = [e for e in tool.edges().filter_by(bd.Axis.Z)
-               if 26 < e.center().Y < 36]
-    assert len(corners) == 2
-    s = cut(s, bd.fillet(corners, 1.5))
+    # D-079. Continuous north web and asymmetric alignment ribs.
+    s = cut(s, cyl(0, 48, 20.25, 7, 14))
+    for angle in KEYS:
+        s = fuse(s, key(box, angle))
     # Levelling annulus r22.3..24.6 -> <= 10.90; full 360 deg rabbet
     # r24.6..28.0 floor 10.30 (fits cleanly inside v6 ENV_IN R=27.9!)
     s = cut(s, _annulus(22.3, 24.6, 10.90, 13.0))
@@ -1056,6 +1052,8 @@ cover = cut(cover, prism_poly(PLATES_EXP, 9.0, 11.10))
 # Break completely through the annulus to its bore. No roof or thin
 # inner web over the plug. Keep the original screw ear north of the slot.
 cover = cut(cover, box(10, 30, 32.325, 38.675, 7, 24))
+for angle in KEYS:
+    cover = cut(cover, key(box, angle, .18))
 cover = report("trackpad-cover", cover)
 
 # ================================================================ SHELF SWING TRIM

@@ -1,3 +1,5 @@
+> D-079 supersedes the historical JPAD proposal below. See [the current interface](../../../../docs/f10-optionA.md).
+
 > Historical design inputs. D-075 and [the respin record](REPORT-respin.md) supersede the proposed coordinates and placement hold.
 
 # Main respin inputs · 2026-12-13

@@ -1,8 +1,8 @@
 """Case redesign (bake-off round 3, v6 outline + north battery row, D-071/D-072)
 — extract fixed board geometry of record into asm-frame inputs (inputs.json).
 
-Sources (READ-ONLY via `git show`; ZERO board files modified in the worktree):
-- Main (17800248c):  hardware/kicad/qualification/issue-292-wmain/wmain.kicad_pcb
+Sources (Main from worktree, others read-only via `git show`; ZERO board files modified in the worktree):
+- Main (D-079 worktree):  hardware/kicad/qualification/issue-292-wmain/wmain.kicad_pcb
   (v6 outline + D-072 circuit correction + JINT via relocation)
 - WingR (17800248c): hardware/kicad/qualification/issue-299-wwing/17R/wwing-17r.kicad_pcb
   (Carbon F-05 wiring complete)
@@ -274,7 +274,8 @@ def poly_area(pts):
 
 
 def main():
-    main_bytes = git_show_bytes(BOARD_REF, MAIN_PATH)
+    with open(os.path.join(REPO, MAIN_PATH), "rb") as source:
+        main_bytes = source.read()
     wr_bytes = git_show_bytes(BOARD_REF, WR_PATH)
     wl_bytes = git_show_bytes(BOARD_REF, WL_PATH)
     design_bytes = git_show_bytes(INTERFACE_REF, DESIGN_PATH)
@@ -283,7 +284,7 @@ def main():
     design = json.loads(design_bytes.decode("utf-8"))
     data = {
         "sources": {
-            "main_pcb": f"{BOARD_REF}:{MAIN_PATH}",
+            "main_pcb": f"worktree:{MAIN_PATH}",
             "wing_r_pcb": f"{BOARD_REF}:{WR_PATH}",
             "wing_l_pcb": f"{BOARD_REF}:{WL_PATH}",
             "design_json": f"{INTERFACE_REF}:{DESIGN_PATH}",
@@ -309,6 +310,8 @@ def main():
         return (p[0] - 100.0, p[1] - 70.0)
 
     main_asm = [tmain(p) for p in m_loops[0]]
+    assert len(m_loops) == 2, "Expected outside and F-10 router loop"
+    data["main_slot"] = [tmain(p) for p in m_loops[1]]
     data["main_outline"] = [[round(x, 3), round(y, 3)] for x, y in main_asm]
     chk["main_outline_area"] = round(abs(poly_area(main_asm)), 3)
     mp = {}

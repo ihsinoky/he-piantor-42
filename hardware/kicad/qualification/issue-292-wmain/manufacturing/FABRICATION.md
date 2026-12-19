@@ -1,8 +1,9 @@
-# Main engineering sample · D-075 candidate · hold for review
+# Main D-079 engineering sample · fabrication hold
 
-**D-076 hold.** This archive still has six-way JPAD. Exclude the F-10
-adapter from the order set. Do not fabricate this revision for direct
-TM040040-2023-302 connection.
+The 9.20 × 5.50 R1 internal profile is unplated routing in Edge_Cuts.
+Do not duplicate as a drill or plate the wall. Confirm finished slot size,
+edge insulation and copper web tolerances at CAM review.
+
 Use the four-layer 1.2 mm board identified in SHA256SUMS. The archive contains
 the KiCad 9.0.9 layer set, job and drills. Use copper, profile, mask, silk,
 paste and drills for fabrication. Drawing and courtyard files are references.
@@ -18,11 +19,13 @@ Do not treat the job file as approval to manufacture.
   finishing wherever a via interrupts solderable area. Review stencil and
   mask for U1 and both isolated JPAD anchors. Check ANT_LINK and supplies
   before RF bring-up. JSWD is an exposed, bare pogo field.
-- Use BOM-jlcpcb-consolidated.csv with CPL-jlcpcb-gerber-frame.csv.
+- The complete BOM and CPL include hand-installed JPAD on bottom.
+  For prototype placement use BOM-prototype-top.csv and CPL-prototype-top.csv
+  with top paste only. B.Paste is reference only. Never stencil JINT.
   BOM-jlcpcb.csv includes mechanical and bare pad references for audit.
   CPL uses absolute board coordinates with north-positive Y. Confirm all
   rotations, connector mouths, LED and diode polarity in assembly preview.
-  Verify EVQP7J01P contact rows, travel and FH12-6S-0.5SH(55) cable
+  Verify EVQP7J01P contact rows, travel and FH12-12S-0.5SH(55) cable
   orientation on samples. No stock codes assumed for those two items.
 
 Run sha256sum -c SHA256SUMS in this directory with the source tree present.

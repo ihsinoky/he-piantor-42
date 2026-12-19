@@ -69,3 +69,21 @@ verify(Path("wmain.kicad_pcb"), Path("manufacturing"), "gerber", [], 46)
 power = Path("../issue-303-pwr")
 verify(power / "pwr-row.kicad_pcb", power / "manufacturing-row", "gerbers",
        ["-l", "F.Cu,B.Cu,F.Mask,B.Mask,F.Paste,B.Paste,F.Silkscreen,B.Silkscreen,Edge.Cuts"], 2)
+
+# Prototype assembly is the full set less the single hand-fitted connector.
+main = Path("manufacturing")
+for full, top in (("BOM-jlcpcb-consolidated", "BOM-prototype-top"),
+                  ("CPL-jlcpcb-gerber-frame", "CPL-prototype-top")):
+    audit = rows(main / (full + ".csv"))
+    prototype = rows(main / (top + ".csv"))
+    assert [r for r in audit if r["Designator"] != "JPAD"] == prototype
+    assert len(audit) == len(prototype) + 1
+    if full.startswith("CPL"):
+        assert len(prototype) == 45 and all(r["Layer"] == "top" for r in prototype)
+        assert next(r for r in audit if r["Designator"] == "JPAD")["Layer"] == "bottom"
+    else:
+        assert sum(int(r["Quantity"]) for r in prototype) == 45
+        assert next(r for r in audit if r["Designator"] == "JPAD")["Comment"] == "FH12-12S-0.5SH(55)"
+paste = (main / "gerber/wmain-B_Paste.gbp").read_text()
+assert paste.count("D03*") == 14 and "JPAD" in paste and "JINT" not in paste
+print("Prototype 45 top placements, JPAD bottom hand-fit, JINT paste-free")

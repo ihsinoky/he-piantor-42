@@ -154,12 +154,12 @@ entirely.
 
 Conflicts carried by (a):
 - **Antenna**: the bay is the antenna's first home. The module (a
-  ground-poured PCB + FFC tail) takes the bay centre, so the antenna
+  ground-poured PCB + separate FFC jumper) takes the bay centre, so the antenna
   design must move to the south PETG zone (under the south shell
   slope, X ±41 / Y −53…0 — empty in the wireless configuration, where
   the Fly is deleted). One antenna home is consumed; the other
   remains. Co-location of the 2.4 GHz radio with the capacitive
-  sensor is not created — it is removed — but the pad's FFC tail
+  sensor is not created — it is removed — but the pad's separate FFC jumper
   crosses the bay edge; RF/sensor coexistence at the new antenna site
   is a bench item, not a blocker (datasheet rates the module's EMI
   susceptibility low).

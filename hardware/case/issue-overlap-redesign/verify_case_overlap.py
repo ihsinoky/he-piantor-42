@@ -7,9 +7,9 @@ v6 checks:
 - North flush full width (trays + shelf, corner-aware for v6 R3 corners)
 - Board -> inner-wall rim (reports Wing thumb-tip local relief honestly)
 - Plate frame >= 1.00 in any direction (42 holes x 240 samples)
-- Boards (Main, WingR, WingL, Power board with 3 slots) x all 9 case parts == 0
+- Boards (Main, WingR, WingL, Power board with 3 slots) x all 10 case parts == 0
 - Wing underside (B.Cu) bodies x tray/infill seats == 0
-- Main top component envelopes (U1, L1, J4 plug, JPAD, blanket) x shell == 0
+- Main component envelopes (U1, L1, J4 plug, JPAD, blanket) x shell == 0
   + diagnostic JBATT (BM02B-GHS-TBT) Z-stack audit
 - All 36 part x part pairs == 0
 - Hinge sweep 15..90 deg clear + 94.5 deg stop-only contact
@@ -147,7 +147,7 @@ def spoly(pts, tol=0.01):
         p = p.buffer(0)
     return p.simplify(tol, preserve_topology=True) if tol else p
 
-MAIN = spoly(INP["main_outline"])
+MAIN = spoly(INP["main_outline"]).difference(spoly(INP["main_slot"], .002))
 WING_R = spoly(INP["wing_r_outline"])
 WING_L = spoly(INP["wing_l_outline"])
 PWR = Polygon(INP["pwr_outline"], [sl for sl in INP["pwr_slots"]]).buffer(0)
@@ -337,7 +337,24 @@ u1_xy = INP["main_fp"]["U1"]["asm"]
 u1 = box(u1_xy[0] - 4.0, u1_xy[0] + 4.0, u1_xy[1] - 4.0, u1_xy[1] + 4.0, MT, MT + 1.0)
 l1 = box(-4.5 - 2.2, -4.5 + 2.2, 24.5 - 2.2, 24.5 + 2.2, MT, MT + 2.0)
 j4plug = box(-3.3, 3.3, 17.5, 22.5, MT, 9.80)
-jpad = box(10.75, 19.85, 21.25, 29.15, MT, MT + 2.0)
+from f10 import KEYS, key, radial, cable, loop, MOUTH, FREE
+
+def notched_disc(top):
+    disc = cyl(*PAD_C0, 20, 7.35, top)
+    for angle in KEYS:
+        disc = disc.cut(radial(box(19.45,21,-.62,.62,7,top+.1),angle))
+    return disc
+
+def gauge(r0,r1,half,z0,z1):
+    return radial(box(r0,r1,-half,half,z0,z1))
+
+# Bounds in the +45 degree radial section. JPAD coordinates from the board.
+fp = INP['main_fp']['JPAD']
+check("JPAD B.Cu row parallel to SE cut", fp['layer']=='B.Cu' and
+      fp['board'][2]==45 and math.dist(fp['asm'],(8.5/2**.5,48+8.5/2**.5)) < .001)
+jpad = gauge(MOUTH,11.5,6.05,4,6)
+latch = gauge(3.1,7,5.5,2,4)
+
 blanket = prism_poly(MAIN, MT, MT + 1.11)
 for cutout in (
     box(u1_xy[0] - 5.0, u1_xy[0] + 5.0, u1_xy[1] - 5.0, u1_xy[1] + 5.0, MT - 0.1, MT + 2.2),
@@ -364,7 +381,7 @@ approach = box(18.45, 23.30, 32.325, 38.675, MT, 24)
 wire_loop = box(18.75, 23, 32.625, 38.375, 14.5, 16).fuse(
     box(23, 24.75, 32.8, 34.3, 14.5, 16),
     box(23.25, 24.75, 32.8, 34.3, 7.25, 14.5))
-mod = cyl(*PAD_C0, 20, 7.35, 12.70)  # D-078 populated maximum
+mod = notched_disc(12.70)  # D-078 populated maximum
 for label, probe in (("mated", jbatt_plg), ("insertion +0.30", approach),
                      ("wire loop and east drop (mm3)", wire_loop)):
     hits = {name: inter(probe, part) for name, part in P.items()}
@@ -637,7 +654,7 @@ for travel in (0, 0.25, 0.5):
 check("SW1 inward stop engages past 0.50",
       inter(button.moved(bd.Location((0,-0.55,0))), P["shell-central"]) > 1e-5)
 for env, label in [(sw_housing, "SW1 housing"), (jpad, "FH12"),
-                   (box(13.3,17.3,28,35,7.6,8.1), "FFC exit")]:
+                   (gauge(15.325,15.675,3.5,3.2,7.55), "FFC exit")]:
     for name in ("shell-central","centre-infill","plate-right","tray-right"):
         v = inter(env, P[name])
         check(f"{label} vs {name}", v < 1e-6, f"{v:.6f} mm3")
@@ -648,10 +665,40 @@ for lnm, (lx, ly) in INP["led_centres"].items():
     check(f"LED disc {lnm} ({lx:+.0f},{ly:.0f}): plain material",
           v > 0.90 * math.pi * 9 * (PT - FIELD_Z0), f"{v:.1f} mm3")
 
-# Gauge the straight channel into the north-west edge of the bore.
-gauge = box(-13.5, -6.5, 22, 34, 9.35, 10.25)
-hits = {n: inter(gauge, part) for n, part in P.items()}
-check("FFC 7 mm gauge through shell and below cover", max(hits.values()) < 1e-7, str(hits))
+# D-079 replaces the retired NW passage gauge with a material witness.
+web = box(-11,-9,21,29,10.05,10.25)
+check("NW field restored", abs(inter(web,P["shell-central"])-vol(web))<1e-6)
+for angle in KEYS:
+    rib = key(box,angle)
+    check(f"key at {angle} degrees", abs(inter(rib,P["shell-central"])-vol(rib)) < 1e-6)
+check("incorrect clocking blocked", all(
+    inter(radial(notched_disc(12.7).moved(bd.Location((0,-48,0))),a),
+          P["shell-central"]) > .01 for a in (90,180,270)))
+external = {**P, **{n:b for n,b in boards.items() if n!='Main'}}
+def clearance(label, item, obstacles):
+    volumes = {n:inter(item,b) for n,b in obstacles.items()}
+    # BRepExtrema on every full tray is expensive. Use separating boxes
+    # as rigorous distance lower bounds before exact nearest-point tests.
+    a = bb6(item)
+    def distance(b):
+        q = bb6(b)
+        lower = math.sqrt(sum(max(0,a[i]-q[i+3],q[i]-a[i+3])**2 for i in range(3)))
+        return lower if lower>=.5 else item.distance_to(b)
+    gaps = {n:distance(b) for n,b in obstacles.items()}
+    check(label, max(volumes.values())<1e-7 and min(gaps.values())>=.5-1e-6,
+          f"max {max(volumes.values()):.4f} mm3, min >= {min(gaps.values()):.4f} mm at {min(gaps,key=gaps.get)}")
+clearance("JPAD closed", jpad, external)
+clearance("JPAD open sweep", latch, external)
+for z in (7.35,7.55,7.75):
+    j1_body = gauge(13.65,17.35,4.05,z,z+4.10)
+    clearance(f"J1 Z{z} housing",j1_body,{**external,"Main":main_pr})
+    ribbon = cable(box,z)
+    check(f"FFC Z{z} single solid / service reserve",
+          ribbon.is_valid and len(ribbon.solids())==1 and
+          FREE - (z-5.2+15.5-MOUTH-4+math.pi) >= 15 and MOUTH-loop(z)>=10)
+    clearance(f"FFC Z{z} including rigid ends",ribbon,
+              {**external,"Main":main_pr,"latch":latch})
+    check(f"FFC Z{z} stops at JPAD",inter(ribbon,jpad)<1e-7)
 for x, y in ((-15, 48), (15, 48), (-5, 67)):
     post = cyl(x, y, 3, FLOOR, MB)
     land = cyl(x, y, 3, MB, MT)
@@ -695,7 +742,7 @@ fixed.update(boards, cells=cells, Fly=fly_board, USB=fly_shell, housing=housing,
 # Retain it for the shell. Check named hardware and bare Main for the module.
 obstacles = {k: v for k, v in fixed.items() if k != "blanket"}
 obstacles.update(P)
-path_gate("populated module vertical insertion", [(0, cyl(*PAD_C0, 20, 7.35, 25))],
+path_gate("populated module vertical insertion", [(0, notched_disc(25))],
           obstacles)
 shell = P["shell-central"]
 # Every vertical ray starts on a horizontal bottom face. Extruding each

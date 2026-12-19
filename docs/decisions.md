@@ -1625,7 +1625,7 @@ Keep the D-053 centre (0,48) and Z12.70 surface. Use the D-076 I²C
 TM040040-2023-302 envelope, Ø40 × 5.35 including the upper thickness
 tolerance. Open the shell through Ø40.50. Fixture the surface flush and
 bond the module edge to the 1.60 mm high peripheral lands. Keep adhesive
-away from the tail and JBATT. The cover locates around the module with
+away from the separate FFC and JBATT. The cover locates around the module with
 0.20 radial clearance and supplies no axial clamp. Qualify edge adhesion,
 creep and touch deflection on hardware before release.
 
@@ -1639,3 +1639,14 @@ bare Main. Gauge the finished stack including local board bow, exposed
 pads and adhesive. Require at least 0.05 free gap and reject any build
 with more than 0.10 combined loss. Z12.40 cannot serve as a lower
 assembly target. D-076 and the fabrication hold remain in force.
+
+## D-079 — F-10 Option A · approved 2026-12-19 20:28 JST
+
+The PO selected an internal routed Main opening under Cirque J1 and
+Hirose FH12-12S-0.5SH(55) on Main B.Cu. TM040040-2023-302 has a vertical
+Molex 78127-1128 non-ZIF receptacle and takes a separate 12-way 0.50 mm
+jumper. There is no captive tail or JST SH. This amends D-076 and retires
+the D-078 northwest shell passage. Keep Z12.70, the external profile,
+JINT and the four-board set. Hand-solder JPAD on prototypes. Maintain the
+fabrication hold through sample metrology, cable qualification, independent
+PMO review and subsequent requote. See docs/f10-optionA.md.

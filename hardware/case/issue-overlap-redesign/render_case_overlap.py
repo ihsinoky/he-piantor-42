@@ -107,8 +107,9 @@ draw_poly(ax, WING_L, fill_kw=dict(fc="#fde2e2", alpha=0.45, zorder=3),
 
 # Main (17800248c)
 draw_poly(ax, MAIN, fill_kw=dict(fc="#dceeff", alpha=0.65, zorder=4),
-          color="#1565c0", lw=1.6, zorder=6, label="Main v6 (17800248c, D-072)")
+          color="#1565c0", lw=1.6, zorder=6, label="Main v6 (D-079)")
 
+draw_poly(ax, Polygon(INP["main_slot"]), fill_kw=dict(fc="white", zorder=8), color="#1565c0", lw=1, zorder=9)
 # Switch plates + 16.5 mm keycap outlines (faint)
 for sgn, kk, deg in ((+1, "keys_r", -11.0), (-1, "keys_l", 11.0)):
     reg = plate_region(INP[kk], deg)
@@ -336,4 +337,43 @@ slab_section(["tray-left", "centre-infill", "tray-right", "north-shelf"],
              1, -54.50, 0.6, lambda p: (p[0], p[2]), (-95, 95), (-3.5, 23.5),
              "Section C — Y = -54.50 north battery row (3x AA, pwr-row, Fins 1-3, Shrouds 2/3 O6.5, East Fin 4)",
              "render-section-pwr-row.png", extra_pwr_row)
+
+
+# D-079 radial section. Project the tested ribbon solid on its symmetry plane.
+from f10 import cable, loop, MOUTH
+from matplotlib.collections import PolyCollection
+from shapely.affinity import rotate, translate
+from shapely.geometry import LineString
+
+def section_f10():
+    fig, ax = plt.subplots(figsize=(13,6))
+    def rect(a,b,c,d,color,label=''):
+        ax.add_patch(Rectangle((a,c),b-a,d-c,facecolor=color))
+        if label:
+            ax.text((a+b)/2,(c+d)/2,label,ha='center',va='center',color='white',fontsize=10)
+    def prism(a,b,c,d,e,f):
+        return bd.Solid.make_box(b-a,d-c,f-e,bd.Plane(origin=(a,c,e)))
+    profile = MAIN.difference(Polygon(INP['main_slot']))
+    profile = rotate(translate(profile,0,-48),-45,(0,0))
+    for span in profile.intersection(LineString([(-11,0),(20,0)])).geoms:
+        rect(span.bounds[0],span.bounds[2],6,7.2,'#176154','Main')
+    rect(-11,20,-2.65,-.65,'#475569','Tray floor')
+    rect(-11,20,11.45,12.7,'#334155','TM040040    /    surface Z12.70')
+    rect(13.65,17.35,7.35,11.45,'#416189','J1')
+    rect(MOUTH,11.5,4,6,'#416189','JPAD')
+    rect(3.1,7,2,4,'#91603d','Latch')
+    ribbon = cable(prism,7.35).moved(bd.Location((0,-48,0))).rotate(bd.Axis.Z,-45)
+    verts,tris = ribbon.tessellate(.005)
+    ax.add_collection(PolyCollection([[(verts[i].X,verts[i].Z) for i in t] for t in tris],
+                                     facecolors='#dc4b1b',edgecolors='none',zorder=4))
+    ax.annotate('R2 service loop',xy=(loop(7.35)-2,3.2),xytext=(-9,8.35),
+                arrowprops=dict(arrowstyle='->',color='#334155'))
+    ax.text(14.05,6.55,'5.5',ha='center',va='center',fontsize=9)
+    ax.text(0,2.95,'44 mm free length',ha='center',color='#b4380b')
+    ax.set(xlim=(-11,20),ylim=(-2.65,13.1),aspect='equal',xlabel='Signed radius along SE axis (mm)',ylabel='Z (mm)')
+    ax.set_title('F-10   /   SE section at maximum stack   •   Qualification gauges only',loc='left',pad=12)
+    ax.spines[['right','top']].set_visible(False)
+    fig.savefig(f'{OUTD}/render-f10-section.png',dpi=160,bbox_inches='tight')
+    plt.close(fig)
+section_f10()
 print("all renders complete")

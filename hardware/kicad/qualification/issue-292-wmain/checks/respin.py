@@ -20,11 +20,25 @@ def protected(data):
 
 
 baseline = subprocess.check_output([
-    "git", "show", "060bc51d9:hardware/kicad/qualification/issue-292-wmain/wmain.kicad_pcb"
+    "git", "show", "3ba01f6d6:hardware/kicad/qualification/issue-292-wmain/wmain.kicad_pcb"
 ])
 fixed = protected(baseline)
-assert len(fixed) == 14 and fixed == protected(board.read_bytes()), "JINT or outline changed"
+current = protected(board.read_bytes())
+assert len(fixed) == 14 and len(current) == 22
+assert [b for b in current if b in fixed] == fixed, "JINT or outer outline changed"
+slot = [b for b in current if b not in fixed]
+assert sum(b"gr_arc" in item for item in slot) == 4
+assert sum(b"gr_line" in item for item in slot) == 4
+for item in re.findall(rb'\n\t\((?:footprint|zone).*?\n\t\)', baseline, re.S):
+    if re.search(rb'"(?:H[123]|U1|MODULE_FIELD_FINE|ANTENNA_KEEP_OUT)"', item):
+        assert item in board.read_bytes(), item[:140]
+print("Outer edges, JINT, H1-H3, U1 and RF rules byte-identical")
+def front(text):
+    return sorted(item for item in re.findall(rb"\n\t\(footprint .*?\n\t\)",text,re.S)
+                  if b'(layer "F.Cu")' in item.split(b"(uuid")[0] and b'"JPAD"' not in item)
 
+assert front(baseline) == front(board.read_bytes()) and front(baseline)
+print("All other front footprints identical. No additions in trackpad exclusion.")
 b = pcb.LoadBoard(str(board))
 vias = [v for v in b.GetTracks() if isinstance(v, pcb.PCB_VIA)]
 for f in b.GetFootprints():
@@ -64,6 +78,10 @@ with tempfile.TemporaryDirectory(dir=".") as tmp:
                  for n in ET.parse(net).iter("net") for a in n.findall("node")
                  if not n.get("name").startswith("unconnected-")}
     copper = {(f.GetReference(), a.GetNumber()): a.GetNetname()
-              for f in b.GetFootprints() for a in f.Pads() if a.GetNetname()}
-    assert schematic == copper and len(copper) == 191, "connected pin mismatch"
-    print("191 connected pin assignments match, DRC residuals match reviewed list")
+              for f in b.GetFootprints() for a in f.Pads() if a.GetNetname() and not a.GetNetname().startswith("unconnected-")}
+    nc = {int(a.GetNumber()) for a in b.FindFootprintByReference("JPAD").Pads()
+          if a.GetNetname().startswith("unconnected-")}
+    assert nc == {1, 2, 3, 5, 6, 7, 8}
+    print("Pin counts",len(schematic),len(copper))
+    assert schematic == copper and len(copper) == 190, "connected pin mismatch"
+    print("190 connected pin assignments match, DRC residuals match reviewed list")
