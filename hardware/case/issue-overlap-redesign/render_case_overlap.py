@@ -128,7 +128,9 @@ for key in ("jint_wing_pads_r", "jint_wing_pads_l"):
 
 # D-078 populated envelope and cable opening (cover omitted here).
 ax.add_patch(Circle(PAD_C0, 20, fc="#c2ebdf", ec="#00695c", zorder=8))
-ax.plot([-10,-10], [24,33], color="#f09e41", lw=9, solid_capstyle="round", zorder=8)
+ax.add_patch(Circle((-10,24),4.5,fc="#f09e41",zorder=7,label="FFC opening 9 mm"))
+ax.add_patch(Rectangle((-14.5,24),9,13,fc="#f09e41",zorder=7))
+ax.plot(-14.5,18.95,marker="+",color="#a55000",zorder=9,label="NW candidate")
 ax.text(0,48,"Cirque Ø40\n5.35 mm", ha="center", va="center", fontsize=8, zorder=10)
 for xy in [(-15,48),(15,48),(-5,67)]:
     ax.add_patch(Circle(xy,3,fill=False,ls="--",ec="#305768",zorder=9))
@@ -307,10 +309,10 @@ def extra_centre(ax):
     ax.add_patch(Circle((-54.5, 7.40), 7.25, fc="#ffe0b2", alpha=0.6, ec="#e65100", lw=1.4))
     ax.annotate("AA cell 2 (top 14.65)\n< shelf 15.35 (+0.70)", (-60, 16.4), fontsize=8.5, color="#e65100")
     ax.add_patch(Rectangle((4.734, 6.00), 67.964, 1.20, fc="#bbdefb", ec="#1565c0", lw=1.4))
-    ax.annotate("Main v6 (6.00..7.20) + south seat & posts", (24, 3.8), fontsize=8.5, color="#1565c0")
+    ax.annotate("Main v6 (6.00..7.20) • posts off section", (24, 3.8), fontsize=8.5, color="#1565c0")
     ax.plot([-0.57], [19.30], marker="+", color="purple", ms=12)
     ax.annotate("hinge axis Z19.30", (2.0, 20.3), fontsize=8.5, color="purple")
-    ax.annotate("Vacated bay\n(switch / TP adapter)", (-36, 7.0), fontsize=8.5, color="#2e7d32")
+    ax.annotate("Vacated bay", (-36, 7.0), fontsize=8.5, color="#2e7d32")
 
 slab_section(["centre-infill", "shell-central", "north-shelf", "trackpad-cover"],
              0, 0.0, 0.6, lambda p: (p[1], p[2]), (-68, 82), (-3.5, 23.5),

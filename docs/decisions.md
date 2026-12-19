@@ -1618,3 +1618,24 @@ RPU2. The rotated northwest locations screened at 0.05 mm pitch all
 require rerouting. Rework placement and copper before releasing Main.
 Preserve the JINT lands, outline and trackpad exclusion. No direct-connect
 manufacturing release exists.
+
+## D-078 · Populated Cirque seat, 2026-12-19 · Case prototype
+
+Keep the D-053 centre (0,48) and Z12.70 surface. Use the D-076 I²C
+TM040040-2023-302 envelope, Ø40 × 5.35 including the upper thickness
+tolerance. Open the shell through Ø40.50. Fixture the surface flush and
+bond the module edge to the 1.60 mm high peripheral lands. Keep adhesive
+away from the tail and JBATT. The cover locates around the module with
+0.20 radial clearance and supplies no axial clamp. Qualify edge adhesion,
+creep and touch deflection on hardware before release.
+
+Replace the two Main support posts with three R3 supports ending at Z6
+at (±15,48) and (−5,67). Retain the perimeter ledge and four shell
+fasteners. Reserve a 9 mm rounded passage toward the northwest FH12
+candidate. Verify the cable drawing, bend and service loop before routing.
+
+At maximum thickness the underside is Z7.35, only 0.15 above nominal
+bare Main. Gauge the finished stack including local board bow, exposed
+pads and adhesive. Require at least 0.05 free gap and reject any build
+with more than 0.10 combined loss. Z12.40 cannot serve as a lower
+assembly target. D-076 and the fabrication hold remain in force.

@@ -718,6 +718,7 @@ check("opening stop onset between 94 and 94.5 degrees",
       inter(post, rot_open(shelf, 94)) < 1e-7 and touch > 1e-7,
       f"{touch:.7f} mm3 at 94.5")
 fixed["shell-central"] = shell
+fixed["populated module"] = mod
 upright = rot_open(shelf, 90)
 path_gate("shelf drop at 90 degrees (sampled)",
           ((z, upright.moved(bd.Location((0, 0, z))))
