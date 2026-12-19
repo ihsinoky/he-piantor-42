@@ -8,6 +8,8 @@ Use the four-layer 1.2 mm board identified in SHA256SUMS. The archive contains
 the KiCad 9.0.9 layer set, job and drills. Use copper, profile, mask, silk,
 paste and drills for fabrication. Drawing and courtyard files are references.
 Do not treat the job file as approval to manufacture.
+Before power, verify J1 pins 12, 11, 10, 9 and 4 reach JPAD 1, 2, 3, 4 and 9
+respectively. Verify all seven isolated ways and both connector faces.
 
 - Require written qualification for 0.05 mm track and space inside
   MODULE_FIELD_FINE only (X 69.3–80.9, Y 113.55–123.4). Elsewhere require

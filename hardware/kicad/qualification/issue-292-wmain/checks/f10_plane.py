@@ -63,3 +63,11 @@ for y in (-6.62,6.62):
     width = 2*path.distance(plane.boundary)
     print('Continuous In1 return strip with round ends at', y, 'width',width)
     assert width>=3
+
+# Measure actual pour boundaries separately from plated GND drill voids.
+slot_ring = next(r for r in now.interiors if s.Polygon(r).contains(slot))
+locator = s.Point(109.535006, 137.634519)
+jswd_ring = next(r for r in now.interiors if s.Polygon(r).contains(locator))
+web = slot_ring.distance(jswd_ring)
+print("In1 slot to JSWD NPTH clearance contour, mm", web)
+assert web >= 2.6365565  # D-079 no regression from measured 516783376 contour

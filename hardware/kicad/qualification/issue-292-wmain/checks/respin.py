@@ -81,7 +81,17 @@ with tempfile.TemporaryDirectory(dir=".") as tmp:
               for f in b.GetFootprints() for a in f.Pads() if a.GetNetname() and not a.GetNetname().startswith("unconnected-")}
     nc = {int(a.GetNumber()) for a in b.FindFootprintByReference("JPAD").Pads()
           if a.GetNetname().startswith("unconnected-")}
-    assert nc == {1, 2, 3, 5, 6, 7, 8}
+    assert nc == {5, 6, 7, 8, 10, 11, 12}
+    # Cirque Figs. 2 and 4 put J1.1 at -w in assembly view.
+    jpad = b.FindFootprintByReference("JPAD")
+    signals = {4: "PAD_DR", 9: "PAD_SCL", 10: "PAD_SDA", 11: "GND", 12: "PAD_3V3"}
+    for pin in range(1, 13):
+        pad = jpad.FindPadByNumber(str(13 - pin))
+        x, y = pad.GetPosition() - jpad.GetPosition()
+        w = (y - x) / (1e6 * math.sqrt(2))
+        assert abs(w - (pin - 6.5) * .5) < .00001
+        assert pad.GetNetname() == signals.get(pin, f"unconnected-(JPAD-Pad{13-pin})")
+    print("All 12 J1 conductor positions and JPAD nets match")
     print("Pin counts",len(schematic),len(copper))
     assert schematic == copper and len(copper) == 190, "connected pin mismatch"
     print("190 connected pin assignments match, DRC residuals match reviewed list")

@@ -11,7 +11,7 @@ Every fitted dimension, insertion, face, notch and tolerance below is a
 | J1 R and clocking | Fig.2 component view, estimated R15–16.5 per Carbon | Measure R and signed angles to all three notch centres, notch width, depth and height. R15.5 is the design datum only. |
 | Cable | [Molex SD-15266-001](https://www.molex.com/content/dam/molex/molex-dot-com/products/automated/en-us/salesdrawingpdf/152/15266/152660321_sd.pdf?inline=) selection chart and end views, 12 circuits, 152660117/118 30 ±2 A/D, 119/120 51 ±2 A/D, stiffeners 8 ±2, ends 0.30 ±0.05 | Verify lot, flexible t, width, plating, end tolerance against both sockets and static R_min. Neither stock length released. |
 | Both insertions | Measure L_insert separately from each mouth to seated tip. L_stiff is total rigid length per end | Exposed rigid length = max(0, L_stiff − L_insert). Both results unknown. Reject any bend within stiffener. Obtain supplier bend rating and require R ≥ max(2, R_min). |
-| Main | [Hirose CL0586-0704-0-55](https://www.hirose.com/product/p/CL0586-0704-0-55), drawing 0000987484 | Confirm latch sweep, entry height, land pattern and pin marking against controlled drawing and sample. |
+| Main | [Hirose CL0586-0704-0-55](https://www.hirose.com/product/p/CL0586-0704-0-55), [2D drawing link](https://www.hirose.com/en/product/p/CL0586-0704-0-55/documents?path=%2Fapi%2Fv1%2Fproducts%2FCL0586-0704-0-55%2Fdocuments%2Fdrawing_2d%2Fcontent%3Flang%3DEN) | Confirm latch sweep, entry height, land pattern and pin marking against controlled drawing and sample. |
 
 [JLC outline guide](https://jlcpcb.com/blog/pcb-board-outline) gives Ø0.8 minimum cutter and R0.4 inside corners. Require CAM acceptance of the larger R1 routed window and deburr/insulate its edges.
 
@@ -70,23 +70,39 @@ requires conductors on the pin-1 side. Check the mark in component view.
 uses 0.30 × 1.30 pads from x=−2.75 to +2.75 at y=−1.85 and isolated
 1.80 × 2.20 anchors at (±4.65,1.40). The bottom flip puts contact 1 at
 assembly (5.374011,57.263098) and 12 at (9.263098,53.374011).
-Pin 1 lies on +w at both ends for an untwisted direct cable.
 
-| J1 | Jumper conductor → JPAD | Main |
+In Cirque GP-DS-170415 v1.2 Fig. 2 (p. 7), looking at the component
+side, J1 is on the right with 12 above 1. Fig. 4 (p. 9) places it on
+the left with 1 above 12. Both put 1 clockwise from the connector
+centre. Looking down from the sensor side reverses handedness. With
++Y south, the counterclockwise tangent at SE is (+1,−1)/√2 = −w.
+Thus Table 1 pin n has w = (n−6.5) × 0.50 mm. Projecting the JPAD
+coordinates above onto w gives +2.75 for pad 1 and −2.75 for pad 12.
+All bends are about w, so each untwisted conductor keeps its transverse
+coordinate and J1 n reaches JPAD 13−n. Keep the footprint at 45°.
+
+| J1 and conductor | JPAD | Main |
 |---|---|---|
-| 1–3 SCK/MISO/SS | 1–3 → 1–3 | NC each |
-| 4 DR | 4 → 4 | PAD_DR |
-| 5–8 MOSI/BTN2/BTN3/BTN1 | 5–8 → 5–8 | NC each |
-| 9 SCL | 9 → 9 | PAD_SCL |
-| 10 SDA | 10 → 10 | PAD_SDA |
-| 11 GND | 11 → 11 | GND |
-| 12 VDD | 12 → 12 | PAD_3V3 |
+| 1, 2, 3 SCK/MISO/SS | 12, 11, 10 | NC each |
+| 4 DR | 9 | PAD_DR |
+| 5, 6, 7, 8 MOSI/BTN2/BTN3/BTN1 | 8, 7, 6, 5 | NC each |
+| 9 SCL | 4 | PAD_SCL |
+| 10 SDA | 3 | PAD_SDA |
+| 11 GND | 2 | GND |
+| 12 VDD | 1 | PAD_3V3 |
+
+The Hirose product record above specifies bottom contact. The
+[FH12 catalogue, p. 4](https://www.hirose.com/en/product/series/FH12/documents?path=%2Fapi%2Fv1%2Fseries%2FFH12%2Fdocuments%2Fproduct_series_catalog%2Fcontent%3Flang%3DEN)
+lists 586-0704-0 in the 0.5 mm bottom-contact drawing group. On
+2026-12-19 the 2D link yielded only reference notices in extracted text.
+No readable drawing could be archived. **Sample-gated hold** on the
+assumed MP-side entry (−r), pin mark and contact face. Compare the
+controlled drawing and fitted sample before accepting the cable model.
 
 In the (r,Z) section the tangent changes from −Z to +r through −270°.
 The outward (+r) face at J1 therefore ends facing +Z at the B.Cu
 bottom-contact Hirose. Use same-face A **only if** J1 exposes contacts
-outward, opposite-face D if inward. Neither can correct a pin-1 edge
-on −w without changing geometry or wiring. **Face selection unresolved.**
+outward, opposite-face D if inward. A/D selection preserves conductor order. **Face selection unresolved.**
 Verify contact normals and the pin-1 stripe independently and buzz all
 12 ways unpowered before connecting supply. Reject reversed VDD/GND or
 any commoning of unused ways. Confirm I²C and R1 DNP.
@@ -101,3 +117,15 @@ widths. Obtain a tolerance review before release. The 0.5055 mm
 In1 clearance and the ground strips leave little manufacturing margin.
 Do not widen the slot to accommodate an oversized sample without rerouting
 and rechecking the return paths.
+
+Accept the local radial-outer In1 web of 2.64 mm for review only.
+The actual contour gap is 2.63655655 mm on both 516783376 and this
+revision. The limiting void at PCB (109.535006,137.634519) surrounds
+a Ø0.9906 JSWD TC2050 alignment hole. Its radial clearance is only
+about 0.25 mm. Recovering 0.3634 mm would intersect the hole even with
+zero clearance. Moving the hole alone breaks the probe pattern. Keep
+the pattern and clearance intact. In1 remains one polygon, both
+transverse paths exceed 3 mm and there is no new USB or U1 return
+void. The contour measurement excludes plated GND drill bores, which
+are included in the transverse strip checks. Require CAM tolerance
+review before release.

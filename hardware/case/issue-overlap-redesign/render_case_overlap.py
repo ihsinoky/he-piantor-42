@@ -127,7 +127,7 @@ for key in ("jint_wing_pads_r", "jint_wing_pads_l"):
                            (max(ys) - min(ys)) + 4.0,
                            fill=False, color="#6d4c41", lw=1.6, zorder=7))
 
-# D-078 populated envelope and cable opening (cover omitted here).
+# D-079 populated envelope and SE cable opening (cover omitted here).
 ax.add_patch(Circle(PAD_C0, 20, fc="#c2ebdf", ec="#00695c", zorder=8))
 ax.add_patch(Circle((-10,24),4.5,fc="#f09e41",zorder=7,label="FFC opening 9 mm"))
 ax.add_patch(Rectangle((-14.5,24),9,13,fc="#f09e41",zorder=7))
