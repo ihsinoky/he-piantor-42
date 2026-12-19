@@ -1,5 +1,8 @@
 # Main engineering sample · D-075 candidate · hold for review
 
+**D-076 hold.** This archive still has six-way JPAD. Exclude the F-10
+adapter from the order set. Do not fabricate this revision for direct
+TM040040-2023-302 connection.
 Use the four-layer 1.2 mm board identified in SHA256SUMS. The archive contains
 the KiCad 9.0.9 layer set, job and drills. Use copper, profile, mask, silk,
 paste and drills for fabrication. Drawing and courtyard files are references.

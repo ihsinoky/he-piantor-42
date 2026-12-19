@@ -1599,3 +1599,22 @@ the four PCB hashes. The interface JSON remains at `0f3d69f45`.
 Removing open branches preserved the mating lands and board profiles.
 The D-073 end pads formerly called BT1_NEG_PAD and BT3_POS_PAD now use
 BT1 and BT3 respectively. The contact bench gate remains open.
+
+## D-076 · Direct Cirque connection on Main, 2026-12-19 · placement hold
+
+The PO removed the separate F-10 board from the order set. This supersedes
+the JPAD adapter plan in D-075. Retain f10-trackpad-adapter at c2386a392
+as a reference. The existing six-way Main cannot accept a direct 12-way cable.
+
+For TM040040-2023-302 I²C with a pin-preserving cable, use module pin
+4 PAD_DR, 9 PAD_SCL, 10 PAD_SDA, 11 GND and 12 gated PAD_3V3. Leave
+1–3 and 5–8 open. Verify contact faces and continuity before applying power.
+See the [Cirque specification](https://www.mouser.com/pdfdocs/TM040040_SPI-I2C-PINNTrackpad_SPEC1-21.pdf)
+and the F-10 reference README and J2 land.
+
+Hirose FH12-12S-0.5SH(55) is the candidate. Its 12.10 × 7.90 mm courtyard
+at the D-075 origin extends 2.686 mm² beyond the board and intersects
+RPU2. The rotated northwest locations screened at 0.05 mm pitch all
+require rerouting. Rework placement and copper before releasing Main.
+Preserve the JINT lands, outline and trackpad exclusion. No direct-connect
+manufacturing release exists.
