@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<export version="E">
+  <design>
+    <source>/home/hatch/workspace/projects/he-piantor-integration/hardware/kicad/qualification/matrix-main-link/main-jint-breakout/main-jint-breakout.kicad_sch</source>
+    <date>2026-12-21T12:18:53+0900</date>
+    <tool>Eeschema 9.0.9-9.0.9~ubuntu24.04.1</tool>
+    <sheet number="1" name="/" tstamps="/">
+      <title_block>
+        <title/>
+        <company/>
+        <rev/>
+        <date/>
+        <source>main-jint-breakout.kicad_sch</source>
+        <comment number="1" value=""/>
+        <comment number="2" value=""/>
+        <comment number="3" value=""/>
+        <comment number="4" value=""/>
+        <comment number="5" value=""/>
+        <comment number="6" value=""/>
+        <comment number="7" value=""/>
+        <comment number="8" value=""/>
+        <comment number="9" value=""/>
+      </title_block>
+    </sheet>
+  </design>
+  <components>
+    <comp ref="JIDC">
+      <value>DC3-14P</value>
+      <footprint>Link:IDC14</footprint>
+      <fields>
+        <field name="Footprint">Link:IDC14</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Link" part="IDC14" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="main-jint-breakout.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>434aeafa-932b-571b-9961-5bd830e84e16</tstamps>
+    </comp>
+    <comp ref="JINT_L">
+      <value>OVERLAP14M</value>
+      <footprint>Link:OVERLAP14M</footprint>
+      <fields>
+        <field name="Footprint">Link:OVERLAP14M</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Link" part="OVERLAP14M" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="main-jint-breakout.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>8f79d5d5-7a7d-5e8b-801d-8a2391e7b0d9</tstamps>
+    </comp>
+  </components>
+  <libparts>
+    <libpart lib="Link" part="IDC14">
+      <fields>
+        <field name="Reference">J</field>
+        <field name="Value">IDC14</field>
+        <field name="Footprint">Link:IDC14</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+        <pin num="3" name="" type="passive"/>
+        <pin num="4" name="" type="passive"/>
+        <pin num="5" name="" type="passive"/>
+        <pin num="6" name="" type="passive"/>
+        <pin num="7" name="" type="passive"/>
+        <pin num="8" name="" type="passive"/>
+        <pin num="9" name="" type="passive"/>
+        <pin num="10" name="" type="passive"/>
+        <pin num="11" name="" type="passive"/>
+        <pin num="12" name="" type="passive"/>
+        <pin num="13" name="" type="passive"/>
+        <pin num="14" name="" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="Link" part="OVERLAP14M">
+      <fields>
+        <field name="Reference">J</field>
+        <field name="Value">OVERLAP14M</field>
+        <field name="Footprint">Link:OVERLAP14M</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+        <pin num="3" name="" type="passive"/>
+        <pin num="4" name="" type="passive"/>
+        <pin num="5" name="" type="passive"/>
+        <pin num="6" name="" type="passive"/>
+        <pin num="7" name="" type="passive"/>
+        <pin num="8" name="" type="passive"/>
+        <pin num="9" name="" type="passive"/>
+        <pin num="10" name="" type="passive"/>
+        <pin num="11" name="" type="passive"/>
+        <pin num="12" name="" type="passive"/>
+        <pin num="13" name="" type="passive"/>
+        <pin num="14" name="" type="passive"/>
+      </pins>
+    </libpart>
+  </libparts>
+  <libraries>
+    <library logical="Link">
+      <uri>/home/hatch/workspace/projects/he-piantor-integration/hardware/kicad/qualification/matrix-main-link/main-jint-breakout/Link.kicad_sym</uri>
+    </library>
+  </libraries>
+  <nets>
+    <net code="1" name="GND" class="Default">
+      <node ref="JIDC" pin="1" pintype="passive"/>
+      <node ref="JIDC" pin="11" pintype="passive"/>
+      <node ref="JIDC" pin="13" pintype="passive"/>
+      <node ref="JIDC" pin="3" pintype="passive"/>
+      <node ref="JIDC" pin="5" pintype="passive"/>
+      <node ref="JIDC" pin="7" pintype="passive"/>
+      <node ref="JINT_L" pin="1" pintype="passive"/>
+      <node ref="JINT_L" pin="11" pintype="passive"/>
+      <node ref="JINT_L" pin="13" pintype="passive"/>
+      <node ref="JINT_L" pin="3" pintype="passive"/>
+      <node ref="JINT_L" pin="5" pintype="passive"/>
+      <node ref="JINT_L" pin="7" pintype="passive"/>
+    </net>
+    <net code="2" name="HALL_3V3" class="Default">
+      <node ref="JIDC" pin="14" pintype="passive"/>
+      <node ref="JINT_L" pin="14" pintype="passive"/>
+    </net>
+    <net code="3" name="MUX_A0" class="Default">
+      <node ref="JIDC" pin="12" pintype="passive"/>
+      <node ref="JINT_L" pin="12" pintype="passive"/>
+    </net>
+    <net code="4" name="MUX_A1" class="Default">
+      <node ref="JIDC" pin="10" pintype="passive"/>
+      <node ref="JINT_L" pin="10" pintype="passive"/>
+    </net>
+    <net code="5" name="MUX_A2" class="Default">
+      <node ref="JIDC" pin="9" pintype="passive"/>
+      <node ref="JINT_L" pin="9" pintype="passive"/>
+    </net>
+    <net code="6" name="MUX_EN0" class="Default">
+      <node ref="JIDC" pin="8" pintype="passive"/>
+      <node ref="JINT_L" pin="8" pintype="passive"/>
+    </net>
+    <net code="7" name="MUX_OUT_A" class="Default">
+      <node ref="JIDC" pin="6" pintype="passive"/>
+      <node ref="JINT_L" pin="6" pintype="passive"/>
+    </net>
+    <net code="8" name="MUX_OUT_B" class="Default">
+      <node ref="JIDC" pin="4" pintype="passive"/>
+      <node ref="JINT_L" pin="4" pintype="passive"/>
+    </net>
+    <net code="9" name="MUX_OUT_C" class="Default">
+      <node ref="JIDC" pin="2" pintype="passive"/>
+      <node ref="JINT_L" pin="2" pintype="passive"/>
+    </net>
+  </nets>
+</export>

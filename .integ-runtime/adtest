@@ -1,0 +1,9 @@
+set -e
+source .integ-runtime/adenv
+/usr/bin/python3 "$R/adgen.py"
+for dir in "$D"/*/; do
+ cd "$dir"
+ n=$(basename "$dir")
+ kicad-cli sch erc -o "$R/$n.erc" "$n.kicad_sch"
+ kicad-cli pcb drc --schematic-parity -o "$R/$n.drc" "$n.kicad_pcb"
+done

@@ -1,0 +1,3 @@
+set -eu
+source .integ-runtime/adenv
+bash "$R/adsave" "$1" $(find hardware/kicad/qualification/matrix-main-link -type f ! -name '*.kicad_prl') .integ-runtime/{adgen.py,adroutes.py,adtest,adenv,adsave,adapters.sha,adpack,adpack.log,adverify.log,adnegative/open.drc,admile} .integ-runtime/{matrix-adapter,main-jint-breakout}.{erc,drc,xml,png} "${@:2}"

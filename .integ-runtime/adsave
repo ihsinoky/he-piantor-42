@@ -1,0 +1,14 @@
+set -e
+r=$PWD/.integ-runtime
+base=$(git rev-parse 3ecfc9f7d)
+export GIT_ALTERNATE_OBJECT_DIRECTORIES=$(realpath "$(git rev-parse --git-common-dir)/objects")
+export GIT_DIR=$r/adapters.git GIT_WORK_TREE=$PWD
+if ! test -f "$GIT_DIR/HEAD"; then env -u GIT_WORK_TREE -u GIT_DIR git init --bare "$GIT_DIR" >/dev/null; fi
+git read-tree "$base"
+name=$1
+shift
+git add -f "$@"
+tip=$(git -c user.name=Codex -c user.email=codex@localhost commit-tree "$(git write-tree)" -p "$base" -m "$name")
+git update-ref refs/heads/$name "$tip"
+git bundle create "$r/$name.bundle" refs/heads/$name ^"$base"
+git bundle verify "$r/$name.bundle"

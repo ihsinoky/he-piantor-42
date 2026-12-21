@@ -1,0 +1,4 @@
+(version 1)
+(rule "D-069 exposed mating edge"
+  (condition "A.memberOfFootprint('JINT_L') || B.memberOfFootprint('JINT_L')")
+  (constraint edge_clearance (min -0.001mm)))
