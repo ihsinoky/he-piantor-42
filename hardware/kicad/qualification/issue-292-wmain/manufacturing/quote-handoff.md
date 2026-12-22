@@ -5,7 +5,7 @@ The earlier D-058 pricing is obsolete. See [metrology and cable gates](../../../
 
 | One each | Package under hardware/kicad/qualification | Assembly |
 |---|---|---|
-| wmain | issue-292-wmain/manufacturing | 45 top placements. Hand-solder Hirose FH12-12S-0.5SH(55) on B.Cu, inspect under magnification. |
+| wmain | issue-292-wmain/manufacturing | 45 top placements. Ship M1 tab intact, JIDC hand-fit for bench only. Hand-solder Hirose FH12-12S-0.5SH(55) on B.Cu, inspect under magnification. |
 | 17L | issue-299-wwing/manufacturing, 17L ZIP and CPL | 48, shared Wing BOM |
 | 17R | issue-299-wwing/manufacturing, 17R ZIP and CPL | 48, shared Wing BOM |
 | pwr-row | issue-303-pwr/manufacturing-row | 2 placements. Retain precision routing and contact bench gates. |

@@ -297,6 +297,15 @@ pwr_pr = prism_poly(PWR, FLOOR, 0.15)
 boards = {"WingR": wing_r_pr, "WingL": wing_l_pr, "Main": main_pr, "PwrRow": pwr_pr}
 worst = 0.0
 worst_bw = None
+if "main_burrs" in INP:
+    check("M1 attached tab", False, "Bench only. Remove before Wing or case assembly.", disposition=True)
+    assert len(P) == 10 and len(INP["main_burrs"]) == 2
+    for side, pts in zip(("north", "southwest"), INP["main_burrs"]):
+        burr = prism_poly(Polygon(pts), MB, MT)
+        assert vol(burr) > 2
+        collisions = {n: inter(burr, part) for n, part in dict(P, WingL=wing_l_pr).items()}
+        peak = max(collisions.values())
+        check(f"{side} +0.30 mm burr x case and WingL", peak < 1e-7, f"max {peak:.6f} mm3")
 for bn, b in boards.items():
     for n, s in P.items():
         v = inter(b, s)

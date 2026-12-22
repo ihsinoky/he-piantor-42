@@ -6,14 +6,20 @@ from shapely.affinity import rotate, translate
 import pcbnew as pcb
 
 def ground(text):
-    assert text.count('(filled_polygon') == 1
-    fill = text.split('(filled_polygon')[1].split('\n\t\t)')[0]
-    assert 'In1.Cu' in fill and '(net_name "GND")' in text.split('(filled_polygon')[0].split('\n\t(zone')[-1]
-    points = re.findall(r'\(xy ([\d.]+) ([\d.]+)\)', fill)
-    # Resolve the doubled bridges to the antipad rings in KiCad's export.
-    poly = s.Polygon([(float(x), float(y)) for x,y in points]).buffer(0)
-    assert poly.geom_type == 'Polygon'
-    return poly
+    # Only Main's connected In1 polygon carries the F-10 return path.
+    pours = []
+    for zone in text.split('\n\t(zone')[1:]:
+        header, *fills = zone.split('(filled_polygon')
+        if '(net_name "GND")' not in header:
+            continue
+        for fill in fills:
+            fill = fill.split('\n\t\t)')[0]
+            if 'In1.Cu' in fill:
+                xy = re.findall(r'\(xy ([\d.]+) ([\d.]+)\)', fill)
+                pours.append(s.Polygon([(float(x), float(y)) for x, y in xy]).buffer(0))
+    main, = [p for p in pours if p.bounds[2] > 110]
+    assert main.geom_type == 'Polygon'
+    return main
 
 def local(g):
     return rotate(translate(g,-100,-118),-45,(0,0))

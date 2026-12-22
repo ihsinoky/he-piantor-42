@@ -45,7 +45,7 @@ def outline_poly(board):
     po = p.SHAPE_POLY_SET(); board.GetBoardPolygonOutlines(po)
     assert po.OutlineCount() == 1, po.OutlineCount()
     pts = chain_points(po.Outline(0))
-    poly = Polygon(pts)
+    poly = Polygon(pts, [chain_points(po.Hole(0, i)) for i in range(po.HoleCount(0))])
     assert poly.is_valid and len(pts) >= 4
     return poly
 
@@ -98,6 +98,8 @@ def items(board):
     for f in board.GetFootprints():
         ref = f.GetReference()
         for pad in f.Pads():
+            if pad.GetAttribute() == p.PAD_ATTRIB_NPTH:
+                continue
             net = pad.GetNetname()
             pos = pad.GetPosition(); c = (mm(pos.x), mm(pos.y))
             sz = pad.GetSize(); w, h = mm(sz.x), mm(sz.y)

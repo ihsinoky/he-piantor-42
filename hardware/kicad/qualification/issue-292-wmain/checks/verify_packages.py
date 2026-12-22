@@ -24,7 +24,7 @@ def verify(board, package, folder, layers, count):
     with tempfile.TemporaryDirectory(dir=".") as tmp:
         output = Path(tmp).resolve()
         for args in (["gerbers", *layers, "-o", str(output) + "/"],
-                     ["drill", "-o", str(output) + "/"],
+                     ["drill", *(["--excellon-separate-th"] if board.stem == "wmain" else []), "-o", str(output) + "/"],
                      ["pos", "--format", "csv", "--units", "mm", "-o", output / "pos.csv"]):
             subprocess.run(["kicad-cli", "pcb", "export", *args, board.name],
                            cwd=board.parent, check=True)
@@ -33,7 +33,7 @@ def verify(board, package, folder, layers, count):
             assert normalized(path) == normalized(output / name), name
         positions = {r["Ref"]: r for r in rows(output / "pos.csv")}
 
-    cpl = rows(next(package.glob("CPL*.csv")))
+    cpl = rows(package / "CPL-jlcpcb-gerber-frame.csv" if board.stem == "wmain" else next(package.glob("CPL*.csv")))
     bom = {r["Designator"]: r for r in rows(package / "BOM-jlcpcb.csv")
            if not r.get("Note", "").startswith("no part")}
     assert len(cpl) == len(bom) == count
@@ -87,3 +87,5 @@ for full, top in (("BOM-jlcpcb-consolidated", "BOM-prototype-top"),
 paste = (main / "gerber/wmain-B_Paste.gbp").read_text()
 assert paste.count("D03*") == 14 and "JPAD" in paste and "JINT" not in paste
 print("Prototype 45 top placements, JPAD bottom hand-fit, JINT paste-free")
+for path in [*main.glob("BOM*.csv"), *main.glob("CPL*.csv"), *main.glob("gerber/*_Paste.*")]:
+    assert "JIDC" not in path.read_text(), path

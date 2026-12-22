@@ -13,3 +13,9 @@
 (rule "module_field_track_width"
 	(condition "A.enclosedByArea('MODULE_FIELD_FINE')")
 	(constraint track_width (min 0.05mm)))
+
+# Only the two perforated strips. Keep the board's 0.25 mm drill rule
+# explicit here, independent of any future change to the general minimum.
+(rule "breakoff_perforations"
+    (condition "A.intersectsArea('BREAKOFF_BRIDGE_N') || A.intersectsArea('BREAKOFF_BRIDGE_S')")
+    (constraint hole_clearance (min 0.25mm)))

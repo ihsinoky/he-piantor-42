@@ -273,6 +273,40 @@ def poly_area(pts):
                for i in range(len(pts))) / 2
 
 
+def depanel_main(loops):
+    """Clip the two M1 bridges at the nominal west edges, retaining F-10."""
+    from shapely.geometry import Polygon, LineString, Point
+    outside, slot, channel = loops
+    a, b, c = (82.882, 74.734), (77.874, 100.5), (63.5, 118.)
+    assert Polygon(outside, [slot, channel]).is_valid
+    assert min(x for x, y in slot) > 100 and b in channel
+    # Use the actual CNC land edge and the continuation below the south web.
+    north = LineString([a, b])
+    south = LineString([b, c])
+    assert any(LineString([p, q]).length > 19 and
+               all(north.distance(Point(t)) < 1e-6 for t in (p, q))
+               for p, q in zip(channel, channel[1:]))
+    ring = outside[:-1]
+    if ring[(ring.index(a) + 1) % len(ring)][0] > a[0]:
+        ring.reverse()
+    ring = ring[ring.index(a):] + ring[:ring.index(a)]
+    i = ring.index(c)
+    assert south.distance(Point(ring[i-1])) < 1e-6
+    assert all(x < a[0] and y < c[1] for x, y in ring[1:i])
+    main = [a, b] + ring[i:] + [a]
+    # Keep the historical start vertex so exported profiles compare directly.
+    j = min(range(len(main)-1), key=lambda i: math.dist(main[i], (127.359449, 124.658233)))
+    main = main[j:-1] + main[:j+1]
+    assert Polygon(main, [slot]).is_valid
+    # Burr envelope includes the end margins out to the router tangencies.
+    burrs = []
+    for edge, start, end in [(north, 0, 6.67), (south, .53, 11.65)]:
+        p, q = [complex(*edge.interpolate(d).coords[0]) for d in (start, end)]
+        delta = .30j * (q-p) / abs(q-p)
+        burrs.append([[z.real-100, z.imag-70] for z in (p, q, q+delta, p+delta)])
+    return [main, slot], burrs
+
+
 def main():
     with open(os.path.join(REPO, MAIN_PATH), "rb") as source:
         main_bytes = source.read()
@@ -305,6 +339,11 @@ def main():
     root_m = parse(tokenize(main_bytes.decode("utf-8")))
     m_loops, _ = loops_from_pcb(root_m)
     fps_m = footprints(root_m)
+
+    if "JIDC" in fps_m:
+        m_loops, data["main_burrs"] = depanel_main(m_loops)
+        for ref in ("JIDC", "MBN", "MBS"):
+            del fps_m[ref]
 
     def tmain(p):
         return (p[0] - 100.0, p[1] - 70.0)

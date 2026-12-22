@@ -4,6 +4,7 @@ import csv
 import json
 import math
 import re
+import sys
 import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
@@ -15,30 +16,22 @@ root = Path(__file__).parent
 
 
 def protected(data):
-    blocks = re.findall(rb'\n\t\((?:footprint|gr_\w+).*?\n\t\)', data, re.S)
-    return [b for b in blocks if b'"JINT_' in b or b'"Edge.Cuts"' in b]
+    for item in re.findall(rb'\n\t\((?:footprint|gr_\w+|zone|via|segment).*?\n\t\)', data, re.S):
+        if b'(filled_polygon' in item:
+            continue
+        if b'(gr_line' in item and (b'(start 77.874 100.5)' in item or b'(start 82.882 74.734)' in item):
+            continue  # split by breakaway, checked geometrically below
+        yield item
 
 
 baseline = subprocess.check_output([
-    "git", "show", "3ba01f6d6:hardware/kicad/qualification/issue-292-wmain/wmain.kicad_pcb"
+    "git", "show", "df9a74cbd:hardware/kicad/qualification/issue-292-wmain/wmain.kicad_pcb"
 ])
-fixed = protected(baseline)
-current = protected(board.read_bytes())
-assert len(fixed) == 14 and len(current) == 22
-assert [b for b in current if b in fixed] == fixed, "JINT or outer outline changed"
-slot = [b for b in current if b not in fixed]
-assert sum(b"gr_arc" in item for item in slot) == 4
-assert sum(b"gr_line" in item for item in slot) == 4
-for item in re.findall(rb'\n\t\((?:footprint|zone).*?\n\t\)', baseline, re.S):
-    if re.search(rb'"(?:H[123]|U1|MODULE_FIELD_FINE|ANTENNA_KEEP_OUT)"', item):
-        assert item in board.read_bytes(), item[:140]
-print("Outer edges, JINT, H1-H3, U1 and RF rules byte-identical")
-def front(text):
-    return sorted(item for item in re.findall(rb"\n\t\(footprint .*?\n\t\)",text,re.S)
-                  if b'(layer "F.Cu")' in item.split(b"(uuid")[0] and b'"JPAD"' not in item)
-
-assert front(baseline) == front(board.read_bytes()) and front(baseline)
-print("All other front footprints identical. No additions in trackpad exclusion.")
+current = set(protected(board.read_bytes()))
+fixed = set(protected(baseline))
+assert len(fixed) > 2500 and fixed <= current, list(fixed-current)[:1]
+print(len(fixed), "unchanged blocks including both JINT, F-10, RF, original tracks and vias")
+subprocess.run([sys.executable, root / "breakoff.py"], check=True)
 b = pcb.LoadBoard(str(board))
 vias = [v for v in b.GetTracks() if isinstance(v, pcb.PCB_VIA)]
 for f in b.GetFootprints():
@@ -93,5 +86,5 @@ with tempfile.TemporaryDirectory(dir=".") as tmp:
         assert pad.GetNetname() == signals.get(pin, f"unconnected-(JPAD-Pad{13-pin})")
     print("All 12 J1 conductor positions and JPAD nets match")
     print("Pin counts",len(schematic),len(copper))
-    assert schematic == copper and len(copper) == 190, "connected pin mismatch"
-    print("190 connected pin assignments match, DRC residuals match reviewed list")
+    assert schematic == copper and len(copper) == 204, "connected pin mismatch"
+    print("204 connected pin assignments match, DRC residuals match reviewed list")
